@@ -1,6 +1,6 @@
 # ADR-011: Kütüphaneler ve lisanslar
 
-Durum: Önerildi (K2) · 16.12.2026 · A2-06'da güncellendi (test araçları, M-16)
+Durum: Önerildi (K2) · 16.12.2026 · A2-06'da güncellendi (test araçları, M-16) · A3-03'te güncellendi (SqlClient geçişli paketleri)
 
 ## Bağlam
 
@@ -60,6 +60,7 @@ Mimari testler için ayrı kütüphane (NetArchTest, ArchUnitNET) eklenmez; dene
 - Dosya düzeyinde zayıf kopyalayıcı lisanslar (MPL-2.0) yalnız ürüne girmeyen ve değiştirilmeden kullanılan geliştirme/test araçlarında kabul edilir. Ürün paketlerinde kabul edilmez.
 - Geçişli bağımlılıkların lisansı da aynı kurala tabidir. A3'te `dotnet list package --include-transitive` ve npm lisans dökümüyle denetlenir.
   - ClosedXML notu (M-16): ClosedXML, sürümüne göre SixLabors.Fonts paketini çekebilir. SixLabors.Fonts'un 2.x sürümleri Six Labors Split License'a (gelir sınırlı) tabidir. Hangi sürümün çekildiği **doğrulanmadı**. 2.x çekiliyorsa ClosedXML sürümü buna göre seçilir ya da mimara bildirilir.
+  - SqlClient geçişli Microsoft paketleri notu (A3-03): `Microsoft.EntityFrameworkCore.SqlServer` → `Microsoft.Data.SqlClient` zinciri, MIT olmayan iki Microsoft paketi çeker: `Microsoft.Data.SqlClient.SNI.runtime` (Windows yerel ağ katmanı) ve `Microsoft.Identity.Client.NativeInterop` (MSAL'in Windows kimlik aracısı birlikte çalışması). Bilinen lisansları Microsoft'un kendi yazılım lisans koşullarıdır (kapalı kaynak, yeniden dağıtıma izinli); kopyalayıcı, ticari olmayan kullanım veya gelir sınırı içermediği bilinmektedir. Lisans metinleri **çevrimiçi doğrulanmadı**. Karar: Platformun zorunlu parçası oldukları ve alternatifleri olmadığı için **istisna olarak kabul edilir**; Linux konteyner imajında yerel ikilileri kullanılmaz (SNI yalnız Windows'ta yüklenir, Linux'ta yönetilen SNI çalışır). Doğrulama sorumlusu: platform mühendisi, ilk imaj yapımında `dotnet list package --include-transitive` dökümü ve paketlerin `LICENSE` dosyasıyla; sonuç bu satıra işlenir. Lisans metni beklenenden farklıysa (ör. dağıtım kısıtı) mimara bildirilir. Bu istisna yalnız bu iki paket içindir; başka MIT dışı Microsoft paketi aynı kuralla ayrıca istenir.
 - Frontend paketleri (yönlendirme, i18n, grafik, kare kod, OpenAPI istemci üretimi) aynı kuralla frontend liderince seçilir ve bu listeye eklenir.
 - Kapsayıcı imaj tarama aracı henüz seçilmedi. Platform mühendisi aynı kuralla ister.
 - SQL Server Standard ücretli lisanstır; Developer sürümü yalnız geliştirme ve testte kullanılır.

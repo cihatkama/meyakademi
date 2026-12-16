@@ -18,7 +18,7 @@ Kurum tek sunucuda Docker Compose ile barındıracak; ölçek 1.000 öğrenci, 5
 Seçenek 3. Tek Host süreci; her modülde iki üretim projesi:
 
 - `MeyAkademi.<Modul>.Contracts`: public sorgu arayüzleri, DTO, olaylar, izin kodları. Yalnız `BuildingBlocks.Contracts`'a referans verir.
-- `MeyAkademi.<Modul>`: tüm uygulama kodu `internal`; tek public tip `IModule` uygulayan modül sınıfı.
+- `MeyAkademi.<Modul>`: tüm uygulama kodu `internal`; tek public sınıf `IModule` uygulayan modül sınıfı; ayrıca `Features` altındaki istek/yanıt tipleri public'tir (yerleşik doğrulama için, ADR-008, A3-03).
 
 Modül içinde katman projesi yoktur; kod özellik klasörlerinde durur. Host modülleri açık bir katalogla kaydeder (yeni modül: proje referansı + bir satır). Modül `Modules:<Name>:Enabled` ayarıyla kapatılabilir; kapalı modülün uç noktaları, işleyicileri ve işleri kaydedilmez. Bağımlı olduğu modül kapalıyken açık bırakılan modül Host'un başlamasını engeller. Çekirdek modüller (identity, audit, academics, students) kapatılamaz.
 

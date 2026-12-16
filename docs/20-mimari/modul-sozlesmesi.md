@@ -1,6 +1,6 @@
 # Modül sözleşmesi
 
-A2-01 · 16.12.2026 · Durum: K2 onayı bekliyor · A2-06'da güncellendi (rol adları, MT-01/MT-11 netleştirmesi, MT-15..17, güvenlik bulguları)
+A2-01 · 16.12.2026 · Durum: K2 onayı bekliyor · A2-06'da güncellendi (rol adları, MT-01/MT-11 netleştirmesi, MT-15..17, güvenlik bulguları) · A3-03'te güncellendi (public istek tipleri ve `AddValidation`, MT-04 gevşetildi, MT-18)
 
 Bir modülün sisteme alınmak için sunması gerekenler, iskeletin adım adım kurulumu ve sınırları denetleyen mimari testler. Gerekçeler: `mimari.md` ve `adr/`. Örneklerde sonraki modül adaylarından **Devamsızlık** (`attendance`) kullanılmıştır; adlar örnektir.
 
@@ -10,7 +10,7 @@ Bir modülün sisteme alınmak için sunması gerekenler, iskeletin adım adım 
 |---|---|---|---|---|
 | Z-01 | Modül adı (`IModule.Name`), şema adı | Modül sınıfı | Mimar karar verir | MT-06, MT-07 |
 | Z-02 | Contracts projesi: izin kodları, sorgu arayüzleri, olaylar | `MeyAkademi.<Modul>.Contracts` | Modül geliştiricisi | MT-02, MT-05 |
-| Z-03 | Uygulama projesi, tek public tip modül sınıfı | `MeyAkademi.<Modul>` | Modül geliştiricisi | MT-04 |
+| Z-03 | Uygulama projesi; public tipler yalnız modül sınıfı ve `Features` altındaki istek/yanıt tipleri (ADR-008) | `MeyAkademi.<Modul>` | Modül geliştiricisi | MT-04, MT-18 |
 | Z-04 | Kendi şeması, tek DbContext, migration'lar | `Data/` | Modül geliştiricisi | MT-06, veri tabanı mühendisi |
 | Z-05 | Sürümlü API (`/api/v1/{name}`), her uç noktada izin ve erişim denetimi işareti | `Features/` | Modül geliştiricisi; sözleşme sistem analisti | MT-07, MT-08, MT-16, MT-17 |
 | Z-06 | İzin listesi ve rol eşlemesi, Türkçe adları | Modül sınıfı, `Resources/Messages.resx` | Modül geliştiricisi | MT-09 |
@@ -216,6 +216,7 @@ public sealed class AttendanceModule : IModule
 
     public void AddServices(IServiceCollection services, IConfiguration configuration)
     {
+        services.AddValidation();   // üreteç bu derlemenin uç noktaları için çözümleyici üretir (ADR-008)
         services.AddModuleDbContext<AttendanceDbContext>(configuration, Name);
         services.AddScoped<IAttendanceQueries, AttendanceQueries>();
         services.AddScoped<IPersonalDataExporter, AttendancePersonalDataExporter>();
@@ -236,21 +237,24 @@ public sealed class AttendanceModule : IModule
 
 Bir özellik = bir klasör, uç nokta + işleyici + istek/yanıt tipleri.
 
+İstek/yanıt tipleri ve kullandıkları iç içe tipler ile enum'lar **üst düzey `public`** olur; aksi halde yerleşik doğrulama onları sessizce atlar (ADR-008, MT-18). İşleyici sınıfı `internal` kalır. Tip adı özellik adıyla başlar (OpenAPI şema adı çakışmasın).
+
 ```csharp
 namespace MeyAkademi.Attendance.Features.RecordAttendance;
 
+public enum RecordAttendanceStatus { Present, Absent, Late }
+public sealed record RecordAttendanceItem(Guid StudentId, RecordAttendanceStatus Status, [property: MaxLength(200)] string? Note);
+public sealed record RecordAttendanceRequest(Guid SectionId, DateOnly Date, [property: Required] IReadOnlyList<RecordAttendanceItem> Items);
+
 internal static class RecordAttendance
 {
-    internal sealed record Item(Guid StudentId, AttendanceStatus Status, [property: MaxLength(200)] string? Note);
-    internal sealed record Request(Guid SectionId, DateOnly Date, [property: Required] IReadOnlyList<Item> Items);
-
     public static void Map(IEndpointRouteBuilder group) =>
         group.MapPost("/records", HandleAsync)
              .RequirePermission(AttendancePermissions.RecordsManage)
              .NoAccessAudit();   // veri dönmez; değişiklik denetimi SaveChanges'te otomatik
 
     private static async Task<IResult> HandleAsync(
-        Request request, AttendanceDbContext db, ICurrentUser user,
+        RecordAttendanceRequest request, AttendanceDbContext db, ICurrentUser user,
         ITeachingScopeQueries teachingScope, CancellationToken ct)
     {
         // Kayıt düzeyi kapsam sunucuda; istemciden gelen kimliğe güvenilmez.
@@ -365,7 +369,7 @@ Bu bölümde "Bölüm 3.1" her zaman `mimari.md` Bölüm 3.1'dir.
 | MT-01 | Modül projesinin proje referansları yalnız şunlardır: kendi Contracts'ı, BuildingBlocks ve `Sync[m] ∪ Events[m]` kümesindeki modüllerin Contracts'ı. Başka modülün uygulama projesine asla referans verilmez | csproj `ProjectReference` + `Assembly.GetReferencedAssemblies()` |
 | MT-02 | Contracts projesi yalnız `BuildingBlocks.Contracts` ve BCL'e bağlıdır; EF Core ve ASP.NET Core derlemesi yok | Derleme referansları |
 | MT-03 | BuildingBlocks hiçbir modüle referans vermez; modül uygulama projelerine yalnız Host ve modülün kendi test projesi referans verir | csproj |
-| MT-04 | Modül uygulama derlemesinde tek public tip `IModule` uygulayan sınıftır | Yansıma |
+| MT-04 | Modül uygulama derlemesinin public tipleri: `IModule` uygulayan tek sınıf ve ad alanı `MeyAkademi.<Modul>.Features.` ile başlayan üst düzey `sealed record` veya `enum` tipleri (ADR-008). Başka public tip (sınıf, arayüz, DbContext, varlık) yoktur | Yansıma (`GetExportedTypes`) |
 | MT-05 | Contracts'taki public tipler arayüz, `sealed record`, enum veya sabit sınıfıdır. Olaylar `IIntegrationEvent` uygular, `[IntegrationEvent]` adı `{module}.` ile başlar, `.v{n}` ile biter ve tüm sistemde benzersizdir | Yansıma |
 | MT-06 | Modülün en çok bir DbContext'i vardır, `ModuleDbContext`'ten türer; tüm tablolar `IModule.Schema`'dadır; migration geçmiş tablosu şemadadır; başka derlemeden varlık tipi yoktur; `Schema` null ise DbContext yoktur | EF `Model.GetEntityTypes()` (bağlantısız) |
 | MT-07 | Modülün tüm uç noktaları `/api/v1/{Name}/` altındadır | `EndpointDataSource` + modül meta verisi |
@@ -379,6 +383,7 @@ Bu bölümde "Bölüm 3.1" her zaman `mimari.md` Bölüm 3.1'dir.
 | MT-15 | Adı `SystemQueries` ile biten arayüze bağımlılık (yapıcı, alan, metot parametresi) yalnız ad alanı `MeyAkademi.<Modul>.Integration` veya `MeyAkademi.<Modul>.Jobs` ile başlayan tiplerde bulunur (M-05) | Yansıma, MT-11 (b) ile aynı tarama |
 | MT-16 | Kısıtlı oturumla (`password-change-required` ve `mfa-setup-required` ayrı ayrı) `EndpointDataSource`'taki her uç noktaya istek atılır. Sabit `RequireRestrictedSession` listesi ve anonim liste dışındaki tüm uçlar 403 döner (M-03) | WebApplicationFactory, `TestApp` kısıtlı oturum |
 | MT-17 | Her uç noktada `AuditsAccess` veya `NoAccessAudit` meta verilerinden tam biri vardır (M-14) | `EndpointDataSource` |
+| MT-18 | Her uç noktanın işleyici parametrelerinden, kendisinde veya iç içe özellik/koleksiyon öğe tiplerinde `ValidationAttribute` bulunan her tip `Type.IsVisible` (etkin public) olmalıdır; böyle tip içeren modül derlemesi `AddValidation()` çağırmalıdır (çağrının etkisini her uç noktanın 400 entegrasyon testi kanıtlar) (ADR-008) | `EndpointDataSource` + `MethodInfo` meta verisi, yansıma |
 
 Arayüz tarafı: ESLint `no-restricted-imports` ile `src/modules/<a>` içinden `src/modules/<b>` içe aktarımı derleme hatasıdır (frontend lideri).
 

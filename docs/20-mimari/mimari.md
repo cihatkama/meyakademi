@@ -105,10 +105,11 @@ src/backend/
   BuildingBlocks/
     MeyAkademi.BuildingBlocks.Contracts/   yalnız BCL; IIntegrationEvent, olay adı özniteliği, PagedResult
     MeyAkademi.BuildingBlocks/             ASP.NET Core + EF Core ortak altyapı
-    MeyAkademi.BuildingBlocks.Testing/     Testcontainers fikstürü, test istemcisi, sentetik kullanıcı
+    MeyAkademi.BuildingBlocks.Tests/       ortak altyapının testleri: modül kaydı, yetki hattı, ProblemDetails, SQL hata eşleme, sağlık uçları (sahte modülle, Host üzerinden)
+    MeyAkademi.BuildingBlocks.Testing/     Testcontainers fikstürü, test istemcisi, sentetik kullanıcı (ilk modülle eklenir)
   Modules/<Modul>/
     MeyAkademi.<Modul>.Contracts/   public: sorgu arayüzleri, DTO, olaylar, izin kodları
-    MeyAkademi.<Modul>/             internal: uç noktalar, iş kuralı, DbContext, migration, işleyiciler
+    MeyAkademi.<Modul>/             internal: uç noktalar, iş kuralı, DbContext, migration, işleyiciler (istek/yanıt tipleri public, ADR-008)
     MeyAkademi.<Modul>.Tests/       birim ve modül entegrasyon testleri
 src/frontend/                       Vite + React + TypeScript (Bölüm 13)
 tests/
@@ -128,13 +129,14 @@ Referans kuralları (`modul-sozlesmesi.md` Bölüm 5, MT-01..03):
 | `<Modul>` | Kendi Contracts'ı, `BuildingBlocks`, bu belgenin Bölüm 3.1 tablosunda iki sütundan birinde adı geçen modüllerin Contracts'ı |
 | `Host` | `BuildingBlocks`, tüm modül projeleri |
 | `<Modul>.Tests` | Kendi modülü, `Host`, `BuildingBlocks.Testing` |
+| `BuildingBlocks.Tests` | `BuildingBlocks`, `Host` (modül projesi yok; sahte `IModule` kullanır) |
 
 Modül projesi içi düzen (katman projesi yok; özellik klasörleri):
 
 ```text
 MeyAkademi.Assessment/
-  AssessmentModule.cs        IModule; derlemedeki tek public tip
-  Features/<Ozellik>/        uç nokta + işleyici + istek/yanıt tipleri
+  AssessmentModule.cs        IModule; derlemedeki tek public sınıf
+  Features/<Ozellik>/        uç nokta + işleyici (internal) + istek/yanıt tipleri (üst düzey public record/enum, MT-04, MT-18)
   Domain/                    davranışlı varlıklar, kurallar
   Data/                      DbContext, IEntityTypeConfiguration'lar, Migrations/
   Integration/               Contracts arayüz uygulamaları, olay işleyicileri
@@ -190,7 +192,7 @@ Ayrıntı: ADR-008. Uç nokta listesi ve şemalar sistem analistinin `api/` belg
 - Hata yanıtı ProblemDetails'tir: `code` (`{module}.{hata}`), Türkçe `title`, `traceId`; kişisel veri içermez. 400 alan hataları, 403 izin yok, 404 kayıt yok veya kapsam dışı (ikisi aynı yanıt), 409 eşzamanlı değişiklik (rowversion; istemci `version` alanını geri gönderir).
 - Veri tabanı kısıt hataları BuildingBlocks'ta eşlenir: tekil anahtar (2601/2627) → 409 `{module}.duplicate`, FK/CHECK (547) → 400 `{module}.constraint`. SqlException iletisi anahtar değerini içerdiği için loglanmaz; yalnız hata numarası ve iz kimliği loglanır (M-06).
 - Güvenlik başlıkları Host'ta tüm yanıtlara eklenir: CSP (`default-src 'self'; script-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'`), `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer` (ADR-009, M-04).
-- Doğrulama: .NET 10 yerleşik Minimal API doğrulaması (DataAnnotations); kural doğrulaması işleyicide.
+- Doğrulama: .NET 10 yerleşik Minimal API doğrulaması (DataAnnotations); kural doğrulaması işleyicide. Her modül kendi `AddServices`'inde `AddValidation()` çağırır, istek tipleri public'tir (ADR-008).
 - Tüm API yanıtlarında `Cache-Control: no-store`.
 - OpenAPI belgesi yerleşik `Microsoft.AspNetCore.OpenApi` ile üretilir; geliştirme ve test ortamında yayınlanır, canlıda kapalıdır. Arayüz istemcisi bu belgeden üretilir.
 - İstek hattı sırası: ForwardedHeaders (yalnız tanımlı vekil) → istisna işleyici (ProblemDetails) → güvenlik başlıkları → statik dosyalar → hız sınırı → kimlik doğrulama → yetkilendirme → antiforgery denetimi (değiştiren yöntemler) → uç noktalar → SPA geri dönüşü (`index.html`).
