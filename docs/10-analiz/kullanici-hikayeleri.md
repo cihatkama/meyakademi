@@ -42,6 +42,8 @@ Gereksinim: REQ-KIM-02, REQ-KIM-05, REQ-KIM-08
 | 2 | Açık oturumu olan kullanıcı | SY hesabı pasifleştirirse | sonraki isteği reddedilir, hesap ve geçmişi silinmez |
 | 3 | Hesabı olmayan içe aktarılmış öğrenciler | SY toplu hesap açarsa | her öğrenciye tek hesap ve geçici parola üretilir |
 | 4 | Geçici parolalı hesap | ilk giriş yapılırsa | parola değiştirilmeden başka hiçbir işlem yapılamaz |
+| 5 | Parolasını belirlemiş etkin bir hesap | parola sıfırlama yetkisi olan kullanıcı parolayı sıfırlarsa | yeni geçici parola üretilir, eski parolayla giriş reddedilir, geçici parolayla ilk girişte 4 numaralı ölçüt uygulanır |
+| 6 | Parola sıfırlama yetkisi olmayan bir kullanıcı | başka bir hesabın parolasını doğrudan API'den sıfırlamayı denerse | reddedilir, geçici parola dönmez, hesabın mevcut parolası geçerli kalır |
 
 ### HK-KIM-03 Yetki sınırları
 Kurum olarak herkesin yalnızca yetkili olduğu kayda erişmesini istiyorum.
@@ -68,6 +70,8 @@ Gereksinim: REQ-DEN-01, REQ-DEN-02, REQ-DEN-03, REQ-DEN-05
 | 3 | Herhangi bir kullanıcı | başarısız giriş, rol değişikliği veya reddedilen erişim olursa | olay kayda geçer |
 | 4 | Kayıtlar mevcut | KY öğrenci ve tarih aralığıyla süzerse | yalnızca eşleşen kayıtlar listelenir |
 | 5 | SY oturumu | veri görüntüleme veya değişiklik kayıtları istenirse | reddedilir; yalnızca oturum ve yetki olayları görülür |
+| 6 | İki farklı kullanıcının işlem kayıtları | KY bir kullanıcıya göre süzerse | yalnızca o kullanıcının yaptığı işlemler listelenir |
+| 7 | Aynı kullanıcının görüntüleme ve değişiklik kayıtları | KY işlem türü olarak görüntülemeyi seçerse | yalnızca görüntüleme kayıtları listelenir; kullanıcı süzgeci de seçiliyse iki koşula birden uyanlar listelenir |
 
 ### HK-DEN-02 Kaydın korunması
 Kurum olarak denetim kaydının bozulmamasını istiyorum.
@@ -103,6 +107,8 @@ Gereksinim: REQ-AKD-01, REQ-AKD-02, REQ-AKD-03, REQ-AKD-04
 | 1 | Etkin bir akademik yıl | yeni yıl etkinleştirilirse | tek etkin yıl kalır, önceki yılın kayıtları okunabilir |
 | 2 | Etkin yılda 12-A şubesi | aynı yıla ikinci 12-A eklenirse | reddedilir; başka yıla eklenebilir |
 | 3 | Dört alan tanımlı | KY ders ve şube tanımlarsa | alan listeden seçilir, ders soru eşlemesinde kullanılabilir |
+| 4 | Bir akademik yıl | KY ad, başlangıç ve bitiş tarihiyle iki dönem tanımlarsa | iki dönem o yılın altında girilen değerlerle listelenir |
+| 5 | Dönemi tanımlı bir akademik yıl | yılın tarih aralığı dışına taşan, başka dönemle çakışan veya bitişi başlangıcından önce olan dönem kaydedilmek istenirse | reddedilir, mevcut dönemler değişmez |
 
 ### HK-AKD-02 Kazanım ağacı
 ÖDS olarak konu ve kazanım ağacını yönetmek istiyorum.
@@ -307,6 +313,8 @@ Gereksinim: REQ-ANL-04, REQ-ANL-05
 | 5 | TYT denemesinde mezun ve son sınıf katılımcılar | kurum sırası hesaplanırsa | tek listede birlikte sıralanır |
 | 6 | Aynı liste | personel türe göre süzerse | yalnız seçilen tür listelenir |
 | 7 | AYT denemesi | kurum sırası ve ortalaması istenirse | her puan türü ayrı hesaplanır |
+| 8 | Şubede ve kurumda aynı 12 katılımcı, eşik 10 ve grup istatistiği görünür | eşik ayarı 15 yapılıp ÖĞR karnesi yeniden açılırsa | grup istatistiği ve sırası gizlenir, API yanıtında da bulunmaz |
+| 9 | Kurumda 30, şubede 22 katılımlı (fark 8), eşik 10 ve şube istatistiği gizli | eşik ayarı 8 yapılıp ÖĞR karnesi yeniden açılırsa | fark yeni eşik−1 değerini (7) aştığı için şube istatistiği ve sırası görünür |
 
 ### HK-ANL-04 Madde analizi
 ÖDS olarak soruların niteliğini incelemek istiyorum.

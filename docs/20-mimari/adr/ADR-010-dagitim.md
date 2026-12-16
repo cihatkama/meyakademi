@@ -1,6 +1,6 @@
 # ADR-010: Dağıtım ve arka plan işleri
 
-Durum: Önerildi (K2) · 16.12.2026
+Durum: Önerildi (K2) · 16.12.2026 · A2-06'da güncellendi (M-09 sır dosyaları)
 
 ## Bağlam
 
@@ -17,7 +17,7 @@ Kurum sunucusu, Docker Compose, Linux konteyner, SQL Server 2025 Standard (A0 ya
 - Compose servisleri: `proxy` (Caddy; TLS, HSTS, otomatik sertifika), `app` (tek imaj: backend + SPA; ICU içeren `aspnet:10.0` tabanı), `migrator` (tek seferlik `efbundle`), `mssql` (`2025-latest`, Standard, Agent açık, TLS sertifikalı).
 - Tek `app` örneği. Arka plan işleri Host içinde `BackgroundService` + `PeriodicTimer`; dağıtık kilit yok. İkinci örnek gerekirse önce işlerin tek örnekte çalışmasını sağlayan bir kilit (ör. `sp_getapplock`) eklenir.
 - Süresi dolan denetim kayıtlarını silme işi SQL Server Agent'ta (uygulama hesabına silme hakkı verilmez).
-- Yapılandırma: `appsettings.json` → ortam değişkenleri → Docker secrets (key-per-file). Sır depoda yok.
+- Yapılandırma: `appsettings.json` → ortam değişkenleri → Docker secrets (key-per-file). Sır depoda yok. Sır dosyalarını yalnız konteynerdeki uygulama kullanıcısı okuyabilir (0400). Her servise yalnız kendi sırları bağlanır: `migrator` modül parolalarını, `app` migration parolasını görmez (M-09).
 - Sürüm sırası: imaj → migration SQL incelemesi → yedek → `migrator` → `app` → sağlık denetimi. Geri alma önceki `app` imajıyla.
 - Log stdout'a JSON; sağlık uçları `/health/live`, `/health/ready`. OpenTelemetry metrikleri platform mühendisi toplayıcıyı kurunca açılır.
 

@@ -1,6 +1,6 @@
 # Modül sözleşmesi
 
-A2-01 · 16.12.2026 · Durum: K2 onayı bekliyor
+A2-01 · 16.12.2026 · Durum: K2 onayı bekliyor · A2-06'da güncellendi (rol adları, MT-01/MT-11 netleştirmesi, MT-15..17, güvenlik bulguları)
 
 Bir modülün sisteme alınmak için sunması gerekenler, iskeletin adım adım kurulumu ve sınırları denetleyen mimari testler. Gerekçeler: `mimari.md` ve `adr/`. Örneklerde sonraki modül adaylarından **Devamsızlık** (`attendance`) kullanılmıştır; adlar örnektir.
 
@@ -12,10 +12,10 @@ Bir modülün sisteme alınmak için sunması gerekenler, iskeletin adım adım 
 | Z-02 | Contracts projesi: izin kodları, sorgu arayüzleri, olaylar | `MeyAkademi.<Modul>.Contracts` | Modül geliştiricisi | MT-02, MT-05 |
 | Z-03 | Uygulama projesi, tek public tip modül sınıfı | `MeyAkademi.<Modul>` | Modül geliştiricisi | MT-04 |
 | Z-04 | Kendi şeması, tek DbContext, migration'lar | `Data/` | Modül geliştiricisi | MT-06, veri tabanı mühendisi |
-| Z-05 | Sürümlü API (`/api/v1/{name}`), her uç noktada izin | `Features/` | Modül geliştiricisi; sözleşme sistem analisti | MT-07, MT-08 |
+| Z-05 | Sürümlü API (`/api/v1/{name}`), her uç noktada izin ve erişim denetimi işareti | `Features/` | Modül geliştiricisi; sözleşme sistem analisti | MT-07, MT-08, MT-16, MT-17 |
 | Z-06 | İzin listesi ve rol eşlemesi, Türkçe adları | Modül sınıfı, `Resources/Messages.resx` | Modül geliştiricisi | MT-09 |
 | Z-07 | Yayımlanan ve dinlenen olaylar | Contracts, `Integration/` | Modül geliştiricisi; tasarım sistem analisti | MT-05, MT-14 |
-| Z-08 | İzinli bağımlılıkların `mimari.md` Bölüm 3.1'e eklenmesi | `mimari.md` | Mimar | MT-01, MT-11 |
+| Z-08 | Senkron bağımlılıkların ve dinlenen olayların `mimari.md` Bölüm 3.1 tablosuna (iki sütun) eklenmesi | `mimari.md` | Mimar | MT-01, MT-11 |
 | Z-09 | Denetim entegrasyonu (değişiklik ve erişim) | Varlıklar, uç noktalar | Modül geliştiricisi | Entegrasyon testi |
 | Z-10 | Öğrenci verisi tutuyorsa `students.student-anonymized` işleyicisi ve `IPersonalDataExporter` | `Integration/` | Modül geliştiricisi | Entegrasyon testi |
 | Z-11 | Açma/kapama ayarı ve bağımlılık bildirimi | Modül sınıfı, `appsettings.json` | Modül geliştiricisi | MT-10 |
@@ -34,17 +34,19 @@ A3'te backend takım lideri yazar. Modüller yalnız bunları kullanır; adlar b
 |---|---|---|
 | `IIntegrationEvent`, `IntegrationEventAttribute(string name)`, `PagedResult<T>` | BuildingBlocks.Contracts | Olay işareti ve adı, sayfalı sonuç |
 | `IModule` | BuildingBlocks | Modül kaydı (aşağıda) |
-| `PermissionDefinition(string Code, IReadOnlyList<string> Roles)`, `SystemRoles` | BuildingBlocks | İzin ve sabit roller |
-| `RequirePermission(this RouteHandlerBuilder, string code)` | BuildingBlocks | Uç noktaya izin politikası ve meta veri |
+| `PermissionDefinition(string Code, IReadOnlyList<string> Roles)`, `SystemRoles` | BuildingBlocks | İzin ve sabit roller. `SystemRoles` sabitleri sözlükteki kod adlarıdır: `SystemAdministrator`, `InstitutionAdministrator`, `AssessmentOfficer`, `GuidanceCounselor`, `Teacher`, `Student` |
+| `RequirePermission(this RouteHandlerBuilder, string code)` | BuildingBlocks | Uç noktaya izin politikası ve meta veri. Kısıtlı oturum (izin iddiası yok) her zaman reddedilir |
+| `RequireAuthenticatedSession()`, `RequireRestrictedSession()` | BuildingBlocks | "Oturum yeterli" uçlar (`session=full` ister) ve kısıtlı oturuma açık uçlar. İkincisini yalnız Identity kullanır. İkisi de MT-08 sabit istisna listesindedir |
+| `AuditsAccess()`, `NoAccessAudit()` | BuildingBlocks | Erişim denetimi işareti (MT-17). `AuditsAccess` filtresi, istek içinde `IAuditLog.RecordAsync` çağrılmadıysa 2xx yerine 500 döndürür |
 | `ICurrentUser` (`UserId`, `Roles`, `StudentId`, `HasPermission`) | BuildingBlocks | Oturumdaki kullanıcı |
 | `ModuleDbContext`, `AddModuleDbContext<T>(configuration, moduleName)`, `ModuleDbContext.DesignTimeOptions<T>(schema)` | BuildingBlocks | Şema, harmanlama kuralları, outbox/inbox, denetim kesicisi, bağlantı dizesi `ConnectionStrings:{name}` |
 | `PropertyBuilder<string>.IsCode()` | BuildingBlocks | Kod sütununa `Latin1_General_100_BIN2` |
 | `db.Publish(IIntegrationEvent)` | BuildingBlocks | Olayı outbox'a ekler (SaveChanges ile yazılır) |
 | `IIntegrationEventHandler<T>`, `AddIntegrationEventHandler<TEvent, THandler, TDbContext>()` | BuildingBlocks | Olay işleyici; inbox `TDbContext` şemasında |
 | `IAuditedEntity` (`Guid? SubjectStudentId`), `[PersonalData]`, `db.SetChangeReason(string)` | BuildingBlocks | Değişiklik denetimi |
-| `IAuditLog.RecordAsync(AuditEvent, CancellationToken)` | BuildingBlocks (uygulaması Audit'te) | Görüntüleme, dışa aktarma, güvenlik olayı |
+| `IAuditLog.RecordAsync(AuditEvent, CancellationToken)` | BuildingBlocks (uygulaması Audit'te, yalnız `app_audit` bağlantısıyla yazar) | Görüntüleme, dışa aktarma, güvenlik olayı |
 | `IPersonalDataExporter` | BuildingBlocks | Öğrenci veri dökümüne modül katkısı |
-| `Problems` (`NotFound`, `Conflict`, `Validation`, `Forbidden`) | BuildingBlocks | ProblemDetails yanıtları, `code` ile |
+| `Problems` (`NotFound`, `Conflict`, `Validation`, `Forbidden`) | BuildingBlocks | ProblemDetails yanıtları, `code` ile. İstisna işleyici `DbUpdateException` içindeki SQL 2601/2627 hatasını 409 `{name}.duplicate`, 547 hatasını 400 `{name}.constraint` yanıtına çevirir. SqlException iletisini loglamaz, yalnız hata numarasını loglar (M-06) |
 | `SafeFileReader` | BuildingBlocks | Güvenli XLSX/CSV/TXT okuma, izinli sütun listesi |
 | `SqlServerFixture`, `TestApp` (rolle oturum açmış HTTP istemcisi), sentetik kullanıcılar | BuildingBlocks.Testing | Testler |
 
@@ -135,7 +137,12 @@ public sealed record AbsenceSummary(Guid StudentId, int AbsentDays);
 public sealed record AbsenceRecorded(Guid StudentId, DateOnly Date) : IIntegrationEvent;
 ```
 
-Kurallar: kullanıcıya dönecek veriyi veren metot kapsamı kendisi uygular; kapsamsız metotlar ayrı `I<Ad>SystemQueries` arayüzündedir. Contracts'ta EF, ASP.NET Core veya iş mantığı yoktur.
+Kurallar (arayüz türleri: `mimari.md` Bölüm 5.1, ADR-002):
+
+- `I<Ad>Queries`: kullanıcıya dönecek veriyi verir. Kapsamı, durum filtresini ve gizlemeyi `ICurrentUser` ile kendisi uygular. Kapsam dışı kayıt dönmez.
+- `I<Ad>CatalogQueries`: kapsamsızdır. Yalnız kişisel olmayan yapı verisi (kimlik, kod, ad) döner.
+- `I<Ad>SystemQueries`: kapsamsızdır. Yalnız `Integration/` ve `Jobs/` içinde kullanılır (MT-15).
+- Contracts'ta EF, ASP.NET Core veya iş mantığı yoktur.
 
 ### Adım 4: Veri ve migration
 
@@ -203,7 +210,7 @@ public sealed class AttendanceModule : IModule
     public IReadOnlyList<PermissionDefinition> Permissions =>
     [
         new(AttendancePermissions.RecordsRead,
-            [SystemRoles.InstitutionManager, SystemRoles.Counselor, SystemRoles.Teacher]),
+            [SystemRoles.InstitutionAdministrator, SystemRoles.GuidanceCounselor, SystemRoles.Teacher]),
         new(AttendancePermissions.RecordsManage, [SystemRoles.Teacher]),
     ];
 
@@ -223,7 +230,7 @@ public sealed class AttendanceModule : IModule
 }
 ```
 
-`DependsOn`, projedeki modül Contracts referanslarıyla aynı olmalıdır (MT-11).
+`DependsOn`, `mimari.md` Bölüm 3.1'deki senkron sütunuyla aynı olmalıdır (MT-11). Örnekte `students` hem senkron (gösterimde ad için `IStudentQueries`) hem olay (`StudentAnonymized`) için kullanılır; bu yüzden iki sütunda da yer alır. Yalnız olay için referans verilen modül `DependsOn`'a yazılmaz.
 
 ### Adım 6: Uç nokta
 
@@ -239,7 +246,8 @@ internal static class RecordAttendance
 
     public static void Map(IEndpointRouteBuilder group) =>
         group.MapPost("/records", HandleAsync)
-             .RequirePermission(AttendancePermissions.RecordsManage);
+             .RequirePermission(AttendancePermissions.RecordsManage)
+             .NoAccessAudit();   // veri dönmez; değişiklik denetimi SaveChanges'te otomatik
 
     private static async Task<IResult> HandleAsync(
         Request request, AttendanceDbContext db, ICurrentUser user,
@@ -257,13 +265,20 @@ internal static class RecordAttendance
 }
 ```
 
-Okuma uç noktasında öğrenci kişisel verisi veya sonucu dönüyorsa, yanıttan önce:
+Okuma uç noktası öğrenci kişisel verisi veya sonucu dönüyorsa `.AuditsAccess()` ile işaretlenir ve işleyici yanıttan önce kaydı yazar. Kayıt yazılmadan 2xx dönülürse filtre 500 döndürür:
 
 ```csharp
+group.MapGet("/sections/{sectionId:guid}", HandleAsync)
+     .RequirePermission(AttendancePermissions.RecordsRead)
+     .AuditsAccess();
+
+// HandleAsync içinde, kapsam uygulanıp veri okunduktan sonra:
 await audit.RecordAsync(AuditEvent.View("attendance.records", studentIds), ct);
 ```
 
-Uç nokta kuralları: async ve `CancellationToken`; okumada `AsNoTracking`; listede sayfalama; URL'de yalnız GUID, metin aramada `POST .../search`; ÖĞR için öğrenci kimliği `user.StudentId`'den; hata metni kaynak dosyasından, kişisel veri yok; yayınlanmış sonuç değişikliğinde `db.SetChangeReason(gerekçe)`.
+Öğrenci verisi dönmeyen uç noktalar (yazma, referans listesi) `.NoAccessAudit()` ile işaretlenir.
+
+Uç nokta kuralları: async ve `CancellationToken`; okumada `AsNoTracking`; listede sayfalama (sayfasız yalnız ADR-008'deki `x-unpaged` ölçütüyle); uç noktada `*SystemQueries` kullanılmaz; URL'de yalnız GUID, metin aramada `POST .../search`; ÖĞR için öğrenci kimliği `user.StudentId`'den; hata metni kaynak dosyasından, kişisel veri yok; yayınlanmış sonuç değişikliğinde `db.SetChangeReason(gerekçe)`.
 
 ### Adım 7: Olay işleyicileri
 
@@ -336,24 +351,34 @@ Modül test projesi `MeyAkademi.<Modul>.Tests`: xunit.v3, gerçek SQL Server (Te
 
 ## 5. Mimari testler
 
-`tests/architecture/MeyAkademi.ArchitectureTests` (backend takım lideri yazar). Ek kütüphane yok: proje dosyası okuma, `Assembly.GetReferencedAssemblies()`, yansıma, EF model meta verisi ve Host'un `EndpointDataSource`'u kullanılır. Modül listesi Host'taki `ModuleCatalog`'dan alınır; yeni modül test değiştirilmeden denetlenir. İzinli bağımlılık tablosu testte veri olarak tutulur ve `mimari.md` Bölüm 3.1 ile aynıdır.
+`tests/architecture/MeyAkademi.ArchitectureTests` (backend takım lideri yazar). Ek kütüphane yok: proje dosyası okuma, `Assembly.GetReferencedAssemblies()`, yansıma, EF model meta verisi ve Host'un `EndpointDataSource`'u kullanılır. Modül listesi Host'taki `ModuleCatalog`'dan alınır; yeni modül test değiştirilmeden denetlenir.
+
+**Test verisi.** `mimari.md` Bölüm 3.1 tablosu testte modül başına iki küme olarak aynen tutulur. Tablo değişirse test verisi aynı değişiklikte güncellenir.
+
+- `Sync[m]`: senkron sütunu.
+- `Events[m]`: olay sütunundaki olayların yayımlayan modülleri.
+
+Bu bölümde "Bölüm 3.1" her zaman `mimari.md` Bölüm 3.1'dir.
 
 | No | Denetim | Yöntem |
 |---|---|---|
-| MT-01 | Modül projesi yalnız kendi Contracts'ına, BuildingBlocks'a ve Bölüm 3.1'de izinli modüllerin Contracts'ına referans verir; başka modülün uygulama projesine asla | csproj `ProjectReference` + derleme referansları |
+| MT-01 | Modül projesinin proje referansları yalnız şunlardır: kendi Contracts'ı, BuildingBlocks ve `Sync[m] ∪ Events[m]` kümesindeki modüllerin Contracts'ı. Başka modülün uygulama projesine asla referans verilmez | csproj `ProjectReference` + `Assembly.GetReferencedAssemblies()` |
 | MT-02 | Contracts projesi yalnız `BuildingBlocks.Contracts` ve BCL'e bağlıdır; EF Core ve ASP.NET Core derlemesi yok | Derleme referansları |
 | MT-03 | BuildingBlocks hiçbir modüle referans vermez; modül uygulama projelerine yalnız Host ve modülün kendi test projesi referans verir | csproj |
 | MT-04 | Modül uygulama derlemesinde tek public tip `IModule` uygulayan sınıftır | Yansıma |
 | MT-05 | Contracts'taki public tipler arayüz, `sealed record`, enum veya sabit sınıfıdır. Olaylar `IIntegrationEvent` uygular, `[IntegrationEvent]` adı `{module}.` ile başlar, `.v{n}` ile biter ve tüm sistemde benzersizdir | Yansıma |
 | MT-06 | Modülün en çok bir DbContext'i vardır, `ModuleDbContext`'ten türer; tüm tablolar `IModule.Schema`'dadır; migration geçmiş tablosu şemadadır; başka derlemeden varlık tipi yoktur; `Schema` null ise DbContext yoktur | EF `Model.GetEntityTypes()` (bağlantısız) |
 | MT-07 | Modülün tüm uç noktaları `/api/v1/{Name}/` altındadır | `EndpointDataSource` + modül meta verisi |
-| MT-08 | Her uç noktada `RequirePermission` meta verisi vardır ve kod kayıtlı bir izindir; istisnalar testteki sabit anonim/oturum-yeterli listesindedir | `EndpointDataSource` |
+| MT-08 | Her uç noktada `RequirePermission` meta verisi vardır ve kod kayıtlı bir izindir; istisnalar testteki sabit listelerdedir: anonim, `RequireAuthenticatedSession`, `RequireRestrictedSession` | `EndpointDataSource` |
 | MT-09 | İzin kodları benzersizdir, `{Name}.` ile başlar, her birinin Türkçe kaynak girdisi vardır, rolleri `SystemRoles`'tadır | Yansıma + kaynak |
 | MT-10 | Her kapatılabilir modül kapalıyken Host başlar ve uç noktaları 404 döner; kapalı modüle bağımlı modül açıksa Host başlamaz; çekirdek modül kapatılamaz | WebApplicationFactory, ayar geçersiz kılma |
-| MT-11 | `IModule.DependsOn`, MT-01'de bulunan modül Contracts referanslarıyla aynıdır; senkron grafik döngüsüzdür | Yansıma + csproj |
+| MT-11 | (a) `IModule.DependsOn` = `Sync[m]`, ve `DependsOn` grafiği döngüsüzdür. (b) Modül derlemesindeki tüm tiplerin (iç içe ve derleyici üretimi dahil) yapıcı parametreleri, alanları ve metot parametreleri taranır. Minimal API işleyici parametreleri de bu taramaya girer. Başka modülün Contracts'ındaki bir arayüz bulunursa o modül `Sync[m]`'de olmalıdır. Bulunan tip `IIntegrationEvent` ise yayımlayanı `Events[m]`'de olmalıdır | Yansıma |
 | MT-12 | Yasaklı API'ler: `EnableSensitiveDataLogging`, `Database.Migrate`/`EnsureCreated` (üretim kodu), `FromSqlRaw`/`ExecuteSqlRaw`, `TransactionScope`, `DateTime.Now`/`DateTime.UtcNow` (`TimeProvider` kullanılır), kültürsüz `ToUpper`/`ToLower` | `BannedSymbols.txt` + BannedApiAnalyzers (derleme hatası) |
-| MT-13 | Her modül DB kullanıcısı başka modülün şemasına SELECT yapamaz; `app_audit` ana denetim tablosunda UPDATE/DELETE yapamaz | Testcontainers, `deploy/database` betiğiyle oluşturulan kullanıcılar |
+| MT-13 | Her modül DB kullanıcısı başka modülün şemasına (`audit` dahil) SELECT ve INSERT yapamaz; `app_audit` ana denetim tablosunda UPDATE/DELETE yapamaz | Testcontainers, `deploy/database` betiğiyle oluşturulan kullanıcılar |
 | MT-14 | Her olay tipi JSON'a yazılıp okununca eşittir | Yansıma + System.Text.Json |
+| MT-15 | Adı `SystemQueries` ile biten arayüze bağımlılık (yapıcı, alan, metot parametresi) yalnız ad alanı `MeyAkademi.<Modul>.Integration` veya `MeyAkademi.<Modul>.Jobs` ile başlayan tiplerde bulunur (M-05) | Yansıma, MT-11 (b) ile aynı tarama |
+| MT-16 | Kısıtlı oturumla (`password-change-required` ve `mfa-setup-required` ayrı ayrı) `EndpointDataSource`'taki her uç noktaya istek atılır. Sabit `RequireRestrictedSession` listesi ve anonim liste dışındaki tüm uçlar 403 döner (M-03) | WebApplicationFactory, `TestApp` kısıtlı oturum |
+| MT-17 | Her uç noktada `AuditsAccess` veya `NoAccessAudit` meta verilerinden tam biri vardır (M-14) | `EndpointDataSource` |
 
 Arayüz tarafı: ESLint `no-restricted-imports` ile `src/modules/<a>` içinden `src/modules/<b>` içe aktarımı derleme hatasıdır (frontend lideri).
 
@@ -363,7 +388,8 @@ Arayüz tarafı: ESLint `no-restricted-imports` ile `src/modules/<a>` içinden `
 - Contracts'a EF varlığı, iş mantığı veya ASP.NET Core tipi koymak.
 - Öğrenci adı/numarasını kendi tablosunda kopyalamak (gösterimde `IStudentQueries`).
 - Olay yükünde kişisel veri taşımak; log, hata mesajı veya URL'ye kişisel veri yazmak.
-- İzinsiz uç nokta; kapsamı arayüzde uygulamak; ÖĞR'nin öğrenci kimliğini istekten almak.
+- İzinsiz uç nokta; kapsamı arayüzde uygulamak; ÖĞR'nin öğrenci kimliğini istekten almak; uç nokta işleyicisinde `*SystemQueries` kullanmak.
+- Başka modülün Contracts'ını yalnız olay için referans alıp oradaki sorgu arayüzünü kullanmak (MT-11).
 - Migration dışında şema değişikliği; uygulama başlarken migration.
 - ADR-011 listesinde olmayan paket eklemek; repository, aracı (mediator), nesne eşleyici katmanı eklemek.
 - Host veya kabuk dosyalarını modül geliştiricisinin değiştirmesi (Adım 10).
@@ -372,7 +398,7 @@ Arayüz tarafı: ESLint `no-restricted-imports` ile `src/modules/<a>` içinden `
 
 - [ ] Z-01..Z-17 tamam.
 - [ ] `dotnet build` uyarısız, modül ve mimari testler geçiyor (komut çıktısıyla).
-- [ ] Her uç nokta için rol bazlı izin/ret testi var.
+- [ ] Her uç nokta için rol bazlı izin/ret testi var; öğrenci verisi dönen uçlar `.AuditsAccess()` ile işaretli.
 - [ ] Migration SQL'i veri tabanı mühendisince incelendi.
 - [ ] Modül kapalıyken sistem çalışıyor, menüsü görünmüyor.
 - [ ] Güvenlik incelemesinde kritik/yüksek bulgu yok.

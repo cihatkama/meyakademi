@@ -1,6 +1,6 @@
 # ADR-009: Arayüz barındırma ve modül kaydı
 
-Durum: Önerildi (K2) · 16.12.2026
+Durum: Önerildi (K2) · 16.12.2026 · A2-06'da güncellendi (M-04)
 
 ## Bağlam
 
@@ -19,6 +19,7 @@ React + TypeScript. Yeni modül uygulama kabuğu değiştirilmeden eklenmeli; ka
 - Kabuk `GET /api/v1/identity/me` yanıtındaki izinler ve açık modül listesiyle menü ve rotaları süzer.
 - Modüller birbirini içe aktarmaz (ESLint `no-restricted-imports`).
 - API istemcisi OpenAPI belgesinden üretilir; araç frontend liderinin seçimidir (ADR-011 lisans kuralı).
+- **Güvenlik başlıkları (M-04)**: Host, API ve SPA dahil tüm yanıtlara şu başlıkları ekler: `Content-Security-Policy: default-src 'self'; script-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`. Başlıklar Caddy'de değil Host'ta eklenir; böylece entegrasyon testleri de görür. HSTS Caddy'de kalır. Satır içi betik ve stil kullanılmaz; Vite çıktısı buna uygundur. Grafik kütüphanesi satır içi stil isterse CSP'deki `style-src` gevşetmesi mimar onayıyla yapılır. `dangerouslySetInnerHTML` ESLint kuralıyla yasaktır.
 
 ## Sonuçlar
 

@@ -1,6 +1,6 @@
 # ADR-007: Denetim kaydı ve anonimleştirme (K2-3 önerisi)
 
-Durum: Önerildi (K2); anonimleştirme kısmı hukukçu onayı bekliyor · 16.12.2026
+Durum: Önerildi (K2); anonimleştirme kısmı hukukçu onayı bekliyor · 16.12.2026 · A2-06'da yalnız "Yazma" bölümü güncellendi (M-14, M-15 birinci kısım); K2-3'e bağlı kısımlar değişmedi
 
 ## Bağlam
 
@@ -24,6 +24,8 @@ Yazma:
 
 - Değişiklik: `IAuditedEntity` varlıklarında BuildingBlocks'taki SaveChanges kesicisi alan bazında eski/yeni değeri, UserId'yi, iz kimliğini, gerekçeyi (`db.SetChangeReason`) ve ilgili öğrenci kimliğini (`SubjectStudentId`) yakalar; mesajı modül outbox'ına aynı işlemde yazar. `[PersonalData]` işaretli özellikler ve gerekçe kişisel değer olarak işaretlenir.
 - Görüntüleme, dışa aktarma, anahtar erişimi, güvenlik olayı: `IAuditLog.RecordAsync` senkron yazar; yazılamazsa istek başarısız olur.
+- `IAuditLog`'u Audit modülü uygular ve yalnız kendi bağlantısıyla (`ConnectionStrings:audit`, `app_audit`) yazar. Diğer modül hesaplarına `audit` şemasında hiçbir hak verilmez; MT-13 bunu da denetler (M-15).
+- Erişim kaydının unutulmaması (M-14): Uç nokta `.AuditsAccess()` veya `.NoAccessAudit()` ile işaretlenir; işaretsiz uç nokta MT-17'de hata verir. `.AuditsAccess()` taşıyan uç noktada BuildingBlocks'taki uç nokta filtresi, istek içinde `IAuditLog.RecordAsync` çağrılmadan 2xx dönülmesini engeller: yanıt 500 olur ve hata loglanır. Hangi öğrencilerin görüldüğünü yalnız işleyici bildiği için kaydı işleyici yazar; filtre yalnız kaydın yazıldığını denetler.
 
 Saklama (`audit` şeması):
 
