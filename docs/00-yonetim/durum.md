@@ -22,3 +22,8 @@ yaklaşınca yine duraklat. K4 ve K5 onay kapıları geçerlidir.
 Sıradaki adımlar:
 1. K2 kararlarını belgelere işlet (is-analisti, sistem-analisti, yazilim-mimari, ux-tasarimcisi, guvenlik-kvkk-uzmani, qa-takim-lideri) ve commit et.
 2. A3 iskeleti: backend ve deploy; arayüz ve uçtan uca test için Node.js gerekli.
+
+Ortam (16.12.2026 22:1x): Docker 29.9.2 çalışıyor. mcr.microsoft.com/mssql/server:2025-latest
+indirildi. Ürün sahibi, imaj indirmeyi ve geliştirme ortamı için SQL Server EULA
+kabulünü (ACCEPT_EULA=Y, Developer sürümü) onayladı. Canlı ortam için geçerli değil.
+Node.js hâlâ yok.
