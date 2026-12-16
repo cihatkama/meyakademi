@@ -15,15 +15,12 @@ Son güncelleme: 16.12.2026
 - Var: .NET SDK 10.0.403, Docker 29.9.2, Docker Compose 5.6.1, sqlcmd.
 - Eksik: Node.js (React arayüzü için A3'ten önce gerekli).
 
-## Devam notu (16.12.2026)
-K2 onaylandı. 5 saatlik kullanım limiti %86 olduğu için işlemler duraklatıldı.
-Ürün sahibi talimatı: limit yenilenince onay beklemeden devam et; limit dolmaya
-yaklaşınca yine duraklat. K4 ve K5 onay kapıları geçerlidir.
-Sıradaki adımlar:
-1. K2 kararlarını belgelere işlet (is-analisti, sistem-analisti, yazilim-mimari, ux-tasarimcisi, guvenlik-kvkk-uzmani, qa-takim-lideri) ve commit et.
-2. A3 iskeleti: backend ve deploy; arayüz ve uçtan uca test için Node.js gerekli.
+## Devam notu (16.12.2026, gece)
+Limit kuralı: 5 saatlik limit dolmaya yaklaşınca duraklat, yenilenince onaysız devam et.
+K4 ve K5 onay kapıları geçerlidir.
 
-Ortam (16.12.2026 22:1x): Docker 29.9.2 çalışıyor. mcr.microsoft.com/mssql/server:2025-latest
-indirildi. Ürün sahibi, imaj indirmeyi ve geliştirme ortamı için SQL Server EULA
-kabulünü (ACCEPT_EULA=Y, Developer sürümü) onayladı. Canlı ortam için geçerli değil.
-Node.js hâlâ yok.
+A3 tamamlanan: geliştirme ortamı (SQL Server konteyneri), backend iskeleti, mimar incelemesi
+ve düzeltmeleri (düzeltmelerin ikinci incelemesi yapılmadı).
+A3 kalan: arayüz iskeleti ve uçtan uca test (Node.js gerekli), CI, örnek uçtan uca akış, K3.
+Bekleyen onay: test ve CI ortamında SQL Server EULA kabulü (verilmeden konteyner açan
+testler çalıştırılmaz; iskelet ajanı onaydan önce bir kez çalıştırdı).

@@ -5,9 +5,28 @@ namespace MeyAkademi.ArchitectureTests;
 public sealed class ModuleRuleTests
 {
     [Fact] // MT-04
-    public void Module_exposes_only_its_module_class() =>
+    public void Module_exposes_only_its_module_class_and_feature_data_types() =>
         Assert.All(ModuleCatalog.All, module =>
-            Assert.Equal([module.GetType()], module.GetType().Assembly.GetExportedTypes()));
+        {
+            var assembly = module.GetType().Assembly;
+            Assert.Equal([module.GetType()], assembly.GetExportedTypes()
+                .Where(t => !IsFeatureDataType(t, assembly.GetName().Name!)));
+        });
+
+    [Theory] // MT-04: kuralın kendisi
+    [InlineData(typeof(Sample.Features.Rules.PublicRequest), true)]
+    [InlineData(typeof(Sample.Features.Rules.PublicKind), true)]
+    [InlineData(typeof(Sample.Features.Rules.UnsealedRecord), false)]
+    [InlineData(typeof(Sample.Features.Rules.SealedClass), false)]
+    [InlineData(typeof(Sample.Features.Rules.PublicContainer.NestedRequest), false)]
+    [InlineData(typeof(Sample.Data.RecordOutsideFeatures), false)]
+    public void Only_top_level_sealed_records_and_enums_under_features_may_be_public(Type type, bool allowed) =>
+        Assert.Equal(allowed, IsFeatureDataType(type, "MeyAkademi.Sample"));
+
+    private static bool IsFeatureDataType(Type type, string assemblyName) =>
+        !type.IsNested
+        && type.Namespace?.StartsWith($"{assemblyName}.Features.", StringComparison.Ordinal) == true
+        && (type.IsEnum || (type.IsClass && type.IsSealed && type.GetMethod("<Clone>$") is not null));
 
     [Fact] // MT-09 (kaynak girdisi ve rol denetimi ilk modülle eklenecek)
     public void Permission_codes_are_unique_and_prefixed_with_module_name()

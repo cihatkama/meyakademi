@@ -34,7 +34,7 @@ internal sealed class FakeModule(
     public IReadOnlyList<string> DependsOn => dependsOn ?? [];
     public IReadOnlyList<PermissionDefinition> Permissions => [new(Permission, [SystemRoles.Teacher])];
 
-    public void AddServices(IServiceCollection services, IConfiguration configuration) { }
+    public void AddServices(IServiceCollection services, IConfiguration configuration) => services.AddValidation();
 
     public void MapEndpoints(IEndpointRouteBuilder group)
     {
@@ -93,8 +93,8 @@ internal sealed class TestApp(string? connectionString = null) : WebApplicationF
         builder.ConfigureLogging(logging => logging.AddProvider(Logs));
         builder.ConfigureTestServices(services =>
         {
-            services.AddSingleton(ModuleRegistry.Create([new FakeModule()], new ConfigurationBuilder().Build()));
-            services.AddValidation();
+            // Üretim yolu: kayıt ve FakeModule.AddServices çağrısı Host ile aynı yöntemden geçer.
+            services.AddModules(new ConfigurationBuilder().Build(), [new FakeModule()]);
             services.AddAuthentication("Test")
                 .AddScheme<AuthenticationSchemeOptions, HeaderAuthentication>("Test", _ => { });
         });
