@@ -22,6 +22,12 @@ Kod adları İngilizcedir; arayüzde Türkçe terim kullanılır.
 | İzin | `Permission` | |
 | Oturum | `Session` | |
 | Denetim kaydı | `AuditEntry` | Kim, neyi, ne zaman gördü veya değiştirdi |
+| İkinci etken (TOTP) | `TotpAuthenticator` | Personel girişinde zamana bağlı tek kullanımlık kod |
+| Yedek kod | `RecoveryCode` | İkinci etken kullanılamadığında, tek kullanımlık |
+| Kademeli gecikme | `ProgressiveDelay` | Hatalı giriş sayısıyla uzayan bekleme |
+| Anonimleştirme | `Anonymization` | Saklama süresi sonunda kişisel alanların geri döndürülemez biçimde kaldırılması |
+| İmha tutanağı | `DisposalRecord` | |
+| Veri dökümü | `PersonalDataExport` | İlgili kişi başvurusu için |
 
 ## Akademik Yapı ve Öğrenci
 
@@ -42,6 +48,7 @@ Kod adları İngilizcedir; arayüzde Türkçe terim kullanılır.
 | Şube/alan geçmişi | `EnrollmentHistory` | Geçerlilik tarihli |
 | Hedef bölüm | `TargetProgram` | |
 | İçe aktarma | `Import` | |
+| Kurum birimi | `InstitutionUnit` | Veri sorumlusu; öğrenci, deneme ve rapor buna bağlıdır |
 
 ## Sınav ve Not
 
@@ -54,6 +61,9 @@ Kod adları İngilizcedir; arayüzde Türkçe terim kullanılır.
 | Soru | `Question` | |
 | Kitapçık türü | `BookletType` | |
 | Cevap anahtarı | `AnswerKey` | |
+| Anahtar açılış tarihi | `AnswerKeyReleaseDate` | Öğrencinin anahtarı görebileceği tarih |
+| Hariç tutulan satır | `ExcludedScanRow` | Kayıtsız kişiye ait optik satır, gerekçeli |
+| Beklenen katılımcı | `ExpectedParticipant` | "Girmedi" bu listeye göre belirlenir |
 | Optik biçim tanımı | `ScanFormat` | |
 | Optik aktarım | `ScanImport` | |
 | Kontrol listesi | `ImportIssue` | Eşleşmeyen, eksik kitapçık, mükerrer |

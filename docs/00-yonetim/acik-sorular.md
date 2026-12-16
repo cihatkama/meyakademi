@@ -35,3 +35,12 @@ Ayrıntı: docs/10-analiz, docs/30-tasarim, docs/50-guvenlik. Onaylanınca anali
 | K1-10 | Öğrencinin soru bazında cevaplarını görmesi (AS-04) | Sonraki sürüm | Onaylandı (16.12.2026) |
 
 Hukukçuya iletilecek: H-01..H-11 (docs/50-guvenlik). Doğrulanacak mevzuat ve ÖSYM maddeleri: D-01..D-11 (docs/10-analiz/gereksinimler.md).
+
+## K2'de karara bağlanacaklar
+
+| # | Konu | Geçici varsayım | Yanıt |
+|---|---|---|---|
+| K2-1 | Öğretmen ve rehber için TOTP kapatılabilir mi? (AS-05, V-10) | Varsayılan açık, kapatılabilir; diğer personelde zorunlu | |
+| K2-2 | Öğrenciye yalnız cevap anahtarını gösteren ekran ilk sürümde olacak mı? (AS-06) | Karar bekliyor | |
+| K2-3 | Anonimleştirmede değiştirilemez denetim kaydındaki eski/yeni değerler ne olacak? | Mimar çözüm önerecek, hukukçu onaylayacak | |
+| K2-4 | Yayından sonra eklenen öğrencinin anahtarı görmüş olma riski | Risk kabul edilir, kayıt karnede işaretlenir | |

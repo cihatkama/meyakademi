@@ -14,9 +14,23 @@ Gereksinim: REQ-KIM-01, REQ-KIM-06, REQ-KIM-07
 |---|---|---|---|
 | 1 | Etkin bir hesap | doğru bilgilerle giriş yapılırsa | oturum açılır ve yalnızca role ait menüler görünür |
 | 2 | Etkin bir hesap | yanlış parola girilirse | hangi bilginin yanlış olduğunu söylemeyen bir hata görünür |
-| 3 | Hatalı giriş sınırı N | N kez yanlış parola girilirse | sonraki doğru parola da ayarlanan süre boyunca reddedilir |
+| 3 | Kademeli gecikme basamakları ayarlı | art arda yanlış parola girilirse | bekleme süresi basamağa göre uzar, süre dolmadan deneme reddedilir, süre dolunca doğru parola kabul edilir |
 | 4 | Parola kuralı tanımlı | kurala uymayan parola belirlenirse | kaydedilmez, uyulmayan kural gösterilir |
 | 5 | Açık oturum | çıkış yapılır veya hareketsizlik süresi dolarsa | aynı oturumla yapılan sonraki istek reddedilir |
+| 6 | IP başına hız sınırı ayarlı | bir IP'den farklı hesaplara sınırı aşan deneme yapılırsa | o IP'nin sonraki denemeleri reddedilir, başka IP'den aynı hesaplara giriş yapılabilir |
+
+### HK-KIM-04 İkinci etken ve parola güvenliği
+Kurum olarak personel hesaplarının yalnız parolayla ele geçirilememesini istiyorum.
+Gereksinim: REQ-KIM-09, REQ-KIM-10
+
+| No | Verilen | Eğer | O zaman |
+|---|---|---|---|
+| 1 | SY, KY veya ÖDS hesabı, TOTP kaydı yok | doğru parolayla giriş yapılırsa | TOTP kaydı tamamlanmadan hiçbir veri uç noktası açılmaz |
+| 2 | TOTP kayıtlı personel | parola doğru, kod yanlış veya boşsa | oturum açılmaz |
+| 3 | REH ve ÖĞT için ayar varsayılan durumda | ÖĞT giriş yaparsa | TOTP istenir; ayar kapatılırsa istenmez, SY, KY, ÖDS için istenmeye devam eder |
+| 4 | SY'nin verdiği yedek kod | kod ikinci kez kullanılırsa | reddedilir |
+| 5 | Sızmış parola listesindeki bir parola | yeni parola olarak belirlenirse | reddedilir |
+| 6 | Kayıtlı hesaplar | saklanan parola alanı incelenirse | düz metin yoktur, PBKDF2 veya Argon2id özeti vardır |
 
 ### HK-KIM-02 Hesap ve rol yönetimi
 SY olarak hesapları ve rolleri yönetmek istiyorum.
@@ -64,7 +78,19 @@ Gereksinim: REQ-DEN-04, REQ-DEN-06
 | 1 | Herhangi bir rol | denetim kaydını değiştirme veya silme denenirse | bunu yapan bir uç nokta yoktur, kayıt aynı kalır |
 | 2 | Saklama süresi X olarak ayarlı | süresi dolmamış kayıt sorgulanırsa | kayıt eksiksiz döner |
 
-Süre dolunca imha biçimi D-09 kapanınca ayrıca tanımlanır.
+Süre dolunca öğrenci verisi HK-DEN-03'e göre anonimleştirilir; süre değerleri D-09 ile belirlenir.
+
+### HK-DEN-03 Anonimleştirme ve başvuru dökümü
+KY olarak süresi dolan verinin anonimleştirilmesini ve başvuran öğrencinin verisini dökebilmeyi istiyorum.
+Gereksinim: REQ-DEN-08, REQ-DEN-09
+
+| No | Verilen | Eğer | O zaman |
+|---|---|---|---|
+| 1 | Sentetik ayrılmış öğrenci, saklama süresi dolmuş | zamanlanmış iş çalışırsa | ad, soyad ve öğrenci numarası okunamaz, kurum ortalaması ve katılımcı sayısı değişmez, imha tutanağı oluşur |
+| 2 | Süresi dolmamış öğrenci | iş çalışırsa | kayıt değişmez |
+| 3 | Saklama süresi tanımlanmamış | iş çalışırsa | hiçbir kayıt değişmez |
+| 4 | Bir öğrenci | KY veri dökümü alırsa | dökümde yalnız o öğrencinin verisi vardır ve işlem denetime yazılır |
+| 5 | KY dışındaki bir rol | döküm istenirse | reddedilir |
 
 ## Akademik Yapı
 
@@ -109,6 +135,8 @@ Gereksinim: REQ-OGR-01, REQ-OGR-02, REQ-OGR-04, REQ-OGR-05
 | 2 | Aynı önizleme | KY onaylarsa | 97 kayıt oluşur, atlanan 3 satır raporlanır |
 | 3 | Daha önce yüklenmiş dosya | yeniden yüklenirse | öğrenci sayısı değişmez |
 | 4 | Aynı numara dosyada iki kez | dosya yüklenirse | iki satır da hata olarak gösterilir |
+| 5 | Kayıtlı öğrencinin adı veya şubesi dosyada farklı | yeniden yüklenip onaylanırsa | satır "Farklı" görünür, kayıt değişmez |
+| 6 | Dosyada T.C. kimlik no, doğum tarihi, telefon sütunları (sentetik) | yüklenip onaylanırsa | bu değerler önizlemede, veri tabanında ve logda yoktur |
 
 ### HK-OGR-02 Hareketler
 KY olarak alan, şube ve kayıt değişikliklerini geçmişi bozmadan işlemek istiyorum.
@@ -118,7 +146,7 @@ Gereksinim: REQ-OGR-06, REQ-OGR-07
 |---|---|---|---|
 | 1 | 12-A öğrencisi, 1 Kasım denemesi yayınlanmış | 15 Kasım tarihli 12-B değişikliği yapılırsa | 1 Kasım sonucu 12-A'da kalır, sonraki denemeler 12-B'ye yazılır |
 | 2 | 1 Aralık'ta kaydolan öğrenci | 1 Kasım denemesine bakılırsa | öğrenci ne katılan ne de girmeyen sayısındadır |
-| 3 | Sonuçları olan öğrenci | ayrılış tarihi girilirse | kayıt ve sonuçlar silinmez, hesabı kapanır, yeni deneme listelerinde yer almaz |
+| 3 | Sonuçları olan, açık oturumlu öğrenci | ayrılış tarihi girilirse | kayıt ve sonuçlar silinmez, hesabı hemen kapanır ve sonraki isteği reddedilir, yeni deneme listelerinde yer almaz |
 
 ### HK-OGR-03 Hedef bölüm
 REH olarak sorumlu olduğum öğrencinin hedefini girmek istiyorum.
@@ -138,6 +166,16 @@ Gereksinim: REQ-OGR-08
 | 1 | "İlker" ve "Işıl" kayıtlı | "ilker" veya "ışıl" aranırsa | ilgili kayıt bulunur |
 | 2 | "Irmak" ve "İpek" kayıtlı | ada göre artan sıralanırsa | "Irmak", "İpek"ten önce gelir |
 
+### HK-OGR-05 Kurum birimi ve mezun kaydı
+Kurum olarak mezun kaydının hukuki teyide kadar kapalı olmasını ve verinin birime bağlı olmasını istiyorum.
+Gereksinim: REQ-OGR-09, REQ-OGR-10
+
+| No | Verilen | Eğer | O zaman |
+|---|---|---|---|
+| 1 | Mezun kaydı ayarı kapalı | elle veya içe aktarmayla "mezun" kaydı denenirse | reddedilir ve nedeni gösterilir |
+| 2 | Sentetik veri ortamında ayar açık | "mezun" kaydı girilirse | kaydedilir |
+| 3 | Tek kurum birimi tanımlı | öğrenci veya deneme oluşturulursa | kayıt o birime bağlanır; birimsiz kayıt oluşturulamaz |
+
 ## Sınav ve Not
 
 ### HK-SNV-01 Deneme tanımı
@@ -150,7 +188,19 @@ Gereksinim: REQ-SNV-01, REQ-SNV-02, REQ-SNV-03, REQ-SNV-04, REQ-SNV-17
 | 2 | Yapıyla oluşturulmuş eski deneme | yapıda soru sayısı değiştirilirse | eski deneme ve sonuçları değişmez |
 | 3 | Eksik cevaplı ve tanımsız kazanımlı satır içeren Excel | yüklenirse | satır bazında hata görünür, anahtar kaydedilmez |
 | 4 | A anahtarı ve B soru sırası eşlemesi | aynı cevapları veren A ve B öğrencisi puanlanırsa | netleri eşittir |
-| 5 | Yayınlanmamış deneme | ÖĞT, REH veya ÖĞR anahtarı isterse | reddedilir |
+| 5 | Yayınlanmamış deneme | SY, KY, ÖĞT, REH veya ÖĞR anahtarı isterse | reddedilir |
+
+### HK-SNV-07 Cevap anahtarının korunması
+Kurum olarak cevap anahtarının erken sızmamasını ve her erişimin izlenmesini istiyorum.
+Gereksinim: REQ-SNV-17, REQ-DEN-07
+
+| No | Verilen | Eğer | O zaman |
+|---|---|---|---|
+| 1 | Anahtarı olan deneme | ÖDS anahtarı görüntüler, indirir veya değiştirirse | her işlem kullanıcı ve zamanla denetime yazılır |
+| 2 | Excel ile anahtar yüklenmiş | sunucu depolaması incelenirse | yüklenen dosya bulunmaz |
+| 3 | Yayınlanmış deneme, açılış tarihi girilmemiş veya gelecekte | ÖĞR anahtarı isterse | reddedilir |
+| 4 | Yayınlanmış deneme, açılış tarihi geçmiş, öğrenci katılmış | ÖĞR anahtarı isterse | o denemenin anahtarı görünür |
+| 5 | Bir deneme | yayın tarihinden önceye açılış tarihi girilirse | reddedilir |
 
 ### HK-SNV-02 Optik aktarım ve kontrol
 ÖDS olarak optik dosyayı aktarıp hataları yayından önce gidermek istiyorum.
@@ -164,19 +214,22 @@ Gereksinim: REQ-SNV-05, REQ-SNV-06, REQ-SNV-07, REQ-SNV-08
 | 4 | Aktarılmış dosya | yeniden yüklenirse | öğrenci başına tek sonuç kalır |
 | 5 | Yanlış kitapçık kodlamış öğrenci | ÖDS türü gerekçeyle düzeltirse | net yeniden hesaplanır, eski ve yeni değer saklanır |
 | 6 | Gerekçe boş | düzeltme kaydedilirse | reddedilir |
+| 7 | Sistemde kaydı olmayan numaralı satır | ÖDS gerekçeyle hariç tutarsa | satır sonuç üretmez, gerekçesiyle kayıtlı kalır ve yayını engellemez |
+| 8 | Aynı satır | gerekçesiz hariç tutulmak istenirse | reddedilir |
 
 ### HK-SNV-03 Net hesabı ve katılım
 ÖDS olarak netlerin tanımlı kurala göre hesaplanmasını istiyorum.
-Gereksinim: REQ-SNV-09, REQ-SNV-10, REQ-SNV-11
+Gereksinim: REQ-SNV-09, REQ-SNV-10, REQ-SNV-11, REQ-SNV-18
 
 | No | Verilen | Eğer | O zaman |
 |---|---|---|---|
 | 1 | Kural "doğru - yanlış/4" [D-02], 40 soruda 30 doğru, 6 yanlış, 4 boş | hesaplanırsa | net 28,50 olur |
 | 2 | Deneme yayınlanmış, öğrencinin optik kaydı yok | karne ve ortalama istenirse | "girmedi" görünür; ortalama ve sıralamaya katılmaz |
 | 3 | Sınava girip hepsini boş bırakan öğrenci | hesaplanırsa | net 0'dır ve katılmış sayılır |
-| 4 | Geç katılan öğrenci | ÖDS "geç" işaretlerse | sonuç hesaplanır, işaret karnede görünür |
-
-Geç katılımın sıralamaya etkisi S-01 yanıtına göre eklenir.
+| 4 | Geç katılan öğrenci | ÖDS "geç" işaretlerse | sonuç hesaplanır, ortalama ve sıralamaya girer, karnede "geç katıldı" notu görünür |
+| 5 | Soruda iki seçenek işaretli [D-02] | hesaplanırsa | soru yanlış sayılır |
+| 6 | TYT denemesi, sınav tarihinde kayıtlı bir öğrencinin optik kaydı yok | katılım listesi açılırsa | alanı ne olursa olsun "girmedi" görünür |
+| 7 | AYT veya YDT denemesi | katılım listesi açılırsa | alanı kapsam dışında olan ve optik kaydı olmayan öğrenci "girmedi" sayılmaz |
 
 ### HK-SNV-04 Yayınlama ve düzeltme
 ÖDS olarak sonucu kontrollü yayınlamak ve gerektiğinde düzeltmek istiyorum.
@@ -189,6 +242,8 @@ Gereksinim: REQ-SNV-12, REQ-SNV-13, REQ-SNV-16
 | 3 | Yayınlanmış sonuç | gerekçeyle değiştirilirse | durum "düzeltildi" olur; kullanıcı, gerekçe, eski ve yeni değer saklanır; ÖĞR güncel sonucu görür |
 | 4 | İki ÖDS aynı sonucu açmış | ilki kaydettikten sonra ikincisi kaydederse | ikinci kayıt reddedilir ve güncel değer gösterilir |
 | 5 | Yayınlanmış denemede formu geç bulunan öğrenci | ÖDS gerekçeyle eklerse | sonuç yayınlanır, grup istatistikleri yeniden hesaplanır |
+| 6 | Yayınlanmış veya düzeltilmiş deneme | yayını geri çekme denenirse | bunu yapan bir uç nokta yoktur, sonuç görünür kalır |
+| 7 | Yayınlanmamış deneme | ÖĞT veya REH sonuç, karne, analiz veya rapor isterse | o denemeye ait veri dönmez |
 
 ### HK-SNV-05 İptal soru ve anahtar düzeltmesi
 ÖDS olarak hatalı soru sonrası sonuçların yeniden hesaplanmasını istiyorum.
@@ -197,10 +252,10 @@ Gereksinim: REQ-SNV-14
 | No | Verilen | Eğer | O zaman |
 |---|---|---|---|
 | 1 | Yayınlanmış deneme | bir sorunun doğru cevabı gerekçeyle değiştirilirse | tüm kitapçıklarda o soruyu yanıtlayanların neti, sıralama ve istatistikler güncellenir |
-| 2 | Yayınlanmış deneme | bir soru gerekçeyle iptal edilirse | D-03 ile doğrulanan kural tüm kitapçıklarda uygulanır |
+| 2 | Yayınlanmış deneme | bir soru gerekçeyle iptal edilirse | soru tüm kitapçıklarda doğru, yanlış, boş ve net hesabından çıkar |
 | 3 | Yeniden hesaplama sonrası | değişen sonuç incelenirse | eski ve yeni net ile gerekçe görünür |
 
-2 numaralı ölçüt D-03 kapanmadan sınanamaz.
+2 numaralı ölçüt K1-4 kararına dayanır; ÖSYM uygulamasıyla uyumu D-03 ile doğrulanacaktır.
 
 ### HK-SNV-06 Yazılı notu
 ÖĞT olarak dersimin yazılı notlarını girmek istiyorum.
@@ -234,9 +289,10 @@ Gereksinim: REQ-ANL-03, REQ-ANL-06
 | No | Verilen | Eğer | O zaman |
 |---|---|---|---|
 | 1 | Yıl ve kaynakla girilmiş katsayılar | karne açılırsa | puan "tahmini" ibaresi ve katsayı yılıyla görünür |
-| 2 | Katsayı girilmemiş | karne açılırsa | puan yerine "hesaplanamadı" görünür, sıfır gösterilmez |
+| 2 | Katsayı girilmemiş | karne açılırsa | puan yerine "katsayı tanımlı değil" görünür, sıfır gösterilmez |
 | 3 | Hedef ve hedef verisi girilmiş | karne açılırsa | fark, verinin yılı ve kaynağıyla gösterilir |
 | 4 | Hedef veya hedef verisi yok | karne açılırsa | uzaklık alanında neden belirtilir |
+| 5 | İptal sorulu deneme, ölçekleme açık | tahmini puan hesaplanırsa | bileşen neti "yapıdaki soru sayısı / geçerli soru sayısı" ile ölçeklenir; gösterilen net ölçeklenmez |
 
 ### HK-ANL-03 Ortalama ve sıralama
 ÖĞR olarak grup içindeki yerimi başkalarını görmeden bilmek istiyorum.
@@ -246,7 +302,11 @@ Gereksinim: REQ-ANL-04, REQ-ANL-05
 |---|---|---|---|
 | 1 | 25 katılımlı şube | ÖĞR karnesini açarsa | kendi sırası, katılan sayısı ve ortalama görünür; başka ad veya sonuç dönmez |
 | 2 | 9 katılımlı şube, eşik 10 | ÖĞR karnesini açarsa | şube ortalaması ve sırası gizlenir, API yanıtında da bulunmaz |
-| 3 | 10 katılımlı şube | ÖĞR karnesini açarsa | grup istatistiği görünür |
+| 3 | 10 katılımlı şube, kurumdaki diğer katılımcı 0 veya en az 10 | ÖĞR karnesini açarsa | grup istatistiği görünür |
+| 4 | Kurumda 30, şubede 22 katılımlı (fark 8), eşik 10 | ÖĞR karnesini açarsa | kurum istatistiği görünür; şube istatistiği ve sırası gizlenir, API yanıtında da bulunmaz |
+| 5 | TYT denemesinde mezun ve son sınıf katılımcılar | kurum sırası hesaplanırsa | tek listede birlikte sıralanır |
+| 6 | Aynı liste | personel türe göre süzerse | yalnız seçilen tür listelenir |
+| 7 | AYT denemesi | kurum sırası ve ortalaması istenirse | her puan türü ayrı hesaplanır |
 
 ### HK-ANL-04 Madde analizi
 ÖDS olarak soruların niteliğini incelemek istiyorum.
@@ -311,3 +371,16 @@ Gereksinim: REQ-GNL-02, REQ-GNL-03, REQ-GNL-04, REQ-GNL-05, REQ-GNL-06, REQ-GNL-
 | 4 | Öğrenci ekranları | otomatik erişilebilirlik ve klavye denetimi yapılırsa | WCAG 2.1 AA ihlali yoktur |
 | 5 | Depo ve test verisi | veri kaynağı incelenirse | tümü üretilmiş sentetik veridir |
 | 6 | Hata üreten bir öğrenci işlemi | log, hata yanıtı ve URL incelenirse | ad, numara veya sonuç bulunmaz |
+
+### HK-GNL-03 Güvenli erişim ve yedek
+Kurum olarak internetten erişilen sistemde iletişimin ve yedeklerin şifreli olmasını istiyorum.
+Gereksinim: REQ-GNL-04, REQ-GNL-08, REQ-GNL-09, REQ-GNL-10
+
+| No | Verilen | Eğer | O zaman |
+|---|---|---|---|
+| 1 | Canlı yapılandırma | HTTP veya TLS 1.1 ile istek yapılırsa | veri dönmez (HTTPS'e yönlendirilir veya bağlantı reddedilir); HTTPS yanıtında HSTS başlığı vardır |
+| 2 | SQL Server'ın sertifikası geçersiz | uygulama bağlanırsa | bağlantı kurulmaz |
+| 3 | Alınmış bir yedek | sertifikası olmayan sunucuda geri yüklenmek istenirse | geri yüklenemez |
+| 4 | Yedekleme düzeni | yedek yerleri denetlenirse | kurum dışında bir şifreli kopya vardır; sertifika ve özel anahtar yedekten ayrı ve kurum dışındadır |
+| 5 | Son üç ay | tatbikat kayıtları incelenirse | en az bir başarılı geri dönüş kaydı vardır |
+| 6 | Kurum ağı dışındaki bir telefon | öğrenci giriş yaparsa | karnesine HTTPS üzerinden erişir |
