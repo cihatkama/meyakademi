@@ -1,0 +1,13 @@
+<Solution>
+  <Folder Name="/BuildingBlocks/">
+    <Project Path="src/backend/BuildingBlocks/MeyAkademi.BuildingBlocks.Contracts/MeyAkademi.BuildingBlocks.Contracts.csproj" />
+    <Project Path="src/backend/BuildingBlocks/MeyAkademi.BuildingBlocks/MeyAkademi.BuildingBlocks.csproj" />
+    <Project Path="src/backend/BuildingBlocks/MeyAkademi.BuildingBlocks.Tests/MeyAkademi.BuildingBlocks.Tests.csproj" />
+  </Folder>
+  <Folder Name="/Host/">
+    <Project Path="src/backend/Host/MeyAkademi.Host/MeyAkademi.Host.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/architecture/MeyAkademi.ArchitectureTests/MeyAkademi.ArchitectureTests.csproj" />
+  </Folder>
+</Solution>

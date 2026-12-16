@@ -1,0 +1,24 @@
+P:System.DateTime.Now;TimeProvider kullanın
+P:System.DateTime.UtcNow;TimeProvider kullanın
+P:System.DateTime.Today;TimeProvider kullanın
+P:System.DateTimeOffset.Now;TimeProvider kullanın
+P:System.DateTimeOffset.UtcNow;TimeProvider kullanın
+M:System.String.ToUpper;Kültürü açıkça belirtin
+M:System.String.ToLower;Kültürü açıkça belirtin
+M:System.Char.ToUpper(System.Char);Kültürü açıkça belirtin
+M:System.Char.ToLower(System.Char);Kültürü açıkça belirtin
+T:System.Transactions.TransactionScope;İki DbContext tek işlemde kullanılmaz (ADR-003)
+M:Microsoft.EntityFrameworkCore.DbContextOptionsBuilder.EnableSensitiveDataLogging(System.Boolean);Kişisel veri loglanmaz
+M:Microsoft.EntityFrameworkCore.DbContextOptionsBuilder`1.EnableSensitiveDataLogging(System.Boolean);Kişisel veri loglanmaz
+M:Microsoft.EntityFrameworkCore.Infrastructure.DatabaseFacade.EnsureCreated;Yalnız migration (ADR-003)
+M:Microsoft.EntityFrameworkCore.Infrastructure.DatabaseFacade.EnsureCreatedAsync(System.Threading.CancellationToken);Yalnız migration (ADR-003)
+M:Microsoft.EntityFrameworkCore.RelationalDatabaseFacadeExtensions.Migrate(Microsoft.EntityFrameworkCore.Infrastructure.DatabaseFacade);Uygulama migration çalıştırmaz
+M:Microsoft.EntityFrameworkCore.RelationalDatabaseFacadeExtensions.Migrate(Microsoft.EntityFrameworkCore.Infrastructure.DatabaseFacade,System.String);Uygulama migration çalıştırmaz
+M:Microsoft.EntityFrameworkCore.RelationalDatabaseFacadeExtensions.MigrateAsync(Microsoft.EntityFrameworkCore.Infrastructure.DatabaseFacade,System.Threading.CancellationToken);Uygulama migration çalıştırmaz
+M:Microsoft.EntityFrameworkCore.RelationalDatabaseFacadeExtensions.MigrateAsync(Microsoft.EntityFrameworkCore.Infrastructure.DatabaseFacade,System.String,System.Threading.CancellationToken);Uygulama migration çalıştırmaz
+M:Microsoft.EntityFrameworkCore.RelationalQueryableExtensions.FromSqlRaw``1(Microsoft.EntityFrameworkCore.DbSet{``0},System.String,System.Object[]);FromSql kullanın
+M:Microsoft.EntityFrameworkCore.RelationalDatabaseFacadeExtensions.ExecuteSqlRaw(Microsoft.EntityFrameworkCore.Infrastructure.DatabaseFacade,System.String,System.Object[]);ExecuteSql kullanın
+M:Microsoft.EntityFrameworkCore.RelationalDatabaseFacadeExtensions.ExecuteSqlRaw(Microsoft.EntityFrameworkCore.Infrastructure.DatabaseFacade,System.String,System.Collections.Generic.IEnumerable{System.Object});ExecuteSql kullanın
+M:Microsoft.EntityFrameworkCore.RelationalDatabaseFacadeExtensions.ExecuteSqlRawAsync(Microsoft.EntityFrameworkCore.Infrastructure.DatabaseFacade,System.String,System.Object[]);ExecuteSqlAsync kullanın
+M:Microsoft.EntityFrameworkCore.RelationalDatabaseFacadeExtensions.ExecuteSqlRawAsync(Microsoft.EntityFrameworkCore.Infrastructure.DatabaseFacade,System.String,System.Threading.CancellationToken);ExecuteSqlAsync kullanın
+M:Microsoft.EntityFrameworkCore.RelationalDatabaseFacadeExtensions.ExecuteSqlRawAsync(Microsoft.EntityFrameworkCore.Infrastructure.DatabaseFacade,System.String,System.Collections.Generic.IEnumerable{System.Object},System.Threading.CancellationToken);ExecuteSqlAsync kullanın
