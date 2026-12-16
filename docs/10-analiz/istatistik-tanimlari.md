@@ -1,6 +1,6 @@
 # İstatistik tanımları
 
-Sürüm 1.0 · 16.12.2026 · Görev A1-02 · Durum: K1 onayı bekliyor
+Sürüm 1.1 · 16.12.2026 · Görev A1-02, A1-07 · Durum: K1 kararları (K1-2, K1-4) işlendi; `[D]` maddeleri ve Bölüm 17'deki açık sorular bekliyor
 
 Bu belge Analitik modülünün hesap kurallarını tanımlar. Örnek veri ve beklenen sonuçlar `docs/10-analiz/ornek-veri/` altındadır (Bölüm 16).
 
@@ -11,9 +11,9 @@ Bu belge Analitik modülünün hesap kurallarını tanımlar. Örnek veri ve bek
 | Parametre | Varsayılan | Açıklama |
 |---|---|---|
 | `WrongPenaltyDivisor` | 4 | Net = D − Y / bölen. Sınav yapısıyla birlikte saklanır. |
-| `MultipleMarkPolicy` | `Wrong` | `Wrong` veya `Blank` [D] |
-| `CancelledQuestionPolicy` | `Exclude` | `Exclude` veya `CreditAll` [D] |
-| `ScaleForCancelledInScore` | açık | Yalnızca tahmini puanda iptal ölçeklemesi (Bölüm 8) |
+| `MultipleMarkPolicy` | `Wrong` | `Wrong` veya `Blank`. Varsayılan onaylı (K1-4); ÖSYM uygulamasıyla uyumu [D-02] |
+| `CancelledQuestionPolicy` | `Exclude` | `Exclude` veya `CreditAll`. Varsayılan onaylı (K1-4); ÖSYM uygulamasıyla uyumu [D-03] |
+| `ScaleForCancelledInScore` | açık | Yalnızca tahmini puanda iptal ölçeklemesi (Bölüm 8); onaylı (K1-4) |
 | `MinGroupSize` | 10 | Öğrenciye gösterilen grup istatistiği için alt sınır |
 | `MinItemAnalysisN` | 10 | Ayırt edicilik ve KR-20 için alt sınır |
 | `LowDataWarningN` | 30 | Altında "az veri" uyarısı |
@@ -21,7 +21,7 @@ Bu belge Analitik modülünün hesap kurallarını tanımlar. Örnek veri ve bek
 | `TargetWindow` | 3 | Hedefe uzaklıkta kullanılan son deneme sayısı |
 | `UpperLowerRatio` | 0,27 | Üst/alt grup oranı |
 
-Sınav yapısı (test, ders, soru sayısı, net kuralı, alanın kapsadığı testler, puan katsayıları) sınavla birlikte veri olarak saklanır. Geçmiş sınav kendi yapısı ve parametreleriyle hesaplanır.
+Sınav yapısı (test, ders, soru sayısı, net kuralı, alan–puan türü eşlemesi, puan türünün kapsadığı testler, puan katsayıları) sınavla birlikte veri olarak saklanır. Geçmiş sınav kendi yapısı ve parametreleriyle hesaplanır.
 
 ## 2. Temel kavramlar ve dahil edilen kayıtlar
 
@@ -41,10 +41,12 @@ Kitapçıklar soru sırasına göre asıl soru numarasına eşlenir. Tüm hesapl
 |---|---|
 | Katıldı | Kapsamındaki testler hesaba girer. |
 | Girmedi | Net, puan ve sıra **yoktur** (null; sıfır değildir). Hiçbir ortalama, sıralama, madde analizi veya gelişim hesabına girmez. Listelerde "Girmedi" yazar. |
-| Geç katıldı | Katıldı gibi hesaplanır; karnede "geç katıldı" notu gösterilir. Karar bekliyor (`gereksinimler.md`, S-01). |
+| Geç katıldı | Katıldı gibi hesaplanır; ortalama, sıralama, madde analizi ve gelişime girer. Karnede "geç katıldı" notu gösterilir (K1-2, S-01; REQ-SNV-11). |
 | Katıldı, her şey boş | Katılmış sayılır; net 0,00. Yayın öncesi kontrol listesinde gösterilir. |
 
-Bir öğrencinin bir teste ilişkin sonucu şu durumda hesaba girer: öğrenci oturuma katılmıştır **ve** test alanının kapsamındadır **veya** testte en az bir işaret vardır. Böylece AYT'de sayısal öğrencisinin çözmediği sözel testler sıfır net olarak ortalamayı düşürmez.
+Bir öğrencinin bir teste ilişkin sonucu şu durumda hesaba girer: öğrenci oturuma katılmıştır **ve** (test alanının kapsamındadır **veya** testte en az bir işaret vardır). AYT'de "alanın kapsamı", alanın puan türüne ait testlerdir (Bölüm 7.1). Böylece AYT'de sayısal öğrencisinin çözmediği sözel testler sıfır net olarak ortalamayı düşürmez.
+
+Denemeye beklenen öğrenciler (REQ-SNV-18, K1-9): TYT için sınav tarihinde kayıtlı herkes; AYT ve YDT için sınav tarihinde kayıtlı ve alanı denemenin kapsamında olanlar. "Girmedi" bu listeye göre belirlenir. Kayıt tarihinden önceki denemeler "girmedi" sayılmaz.
 
 ### 2.3 Sonuç durumu
 
@@ -112,7 +114,7 @@ Raporlarda iptal edilen soru sayısı belirtilir.
 
 ## 5. Ortalama, ortanca, standart sapma
 
-Grup: Bölüm 2'ye göre hesaba giren n öğrenci (şube veya kurum). Ders, test veya sınav neti ile tahmini puan için ayrı ayrı hesaplanır.
+Grup: Bölüm 2'ye göre hesaba giren n öğrenci (şube veya kurum). AYT'de sınav toplamı, ders ve test netlerinin grup istatistikleri puan türü grubu içinde hesaplanır (Bölüm 7.1); farklı puan türlerinin netleri tek ortalamada birleştirilmez. Ders, test veya sınav neti ile tahmini puan için ayrı ayrı hesaplanır.
 
 ```
 Ortalama  x̄ = Σ xᵢ / n
@@ -143,7 +145,12 @@ HO3_k    = son 3 katıldığı denemenin net ortalaması (3'ten az ise hesaplanm
 ## 7. Sıralama ve eşitlik
 
 - Kapsam: aynı denemede hesaba giren öğrenciler. **Kurum** ve **şube** sırası ayrı verilir.
-- TYT ve YDT: toplam net. AYT: alanlar ayrı sıralanır (alanın kapsadığı testlerin toplam neti). Test/ders bazında sıralama aynı kuralla yapılabilir.
+- TYT: tek **genel** sıralama (alan ayrımı yok), toplam net (K1-2).
+- AYT: **puan türüne göre** ayrı sıralama (K1-2); ayrıntı Bölüm 7.1. Puan türlerini birleştiren genel AYT sırası üretilmez.
+- YDT: yalnızca DİL puan türüne girdiği için tek sıralama, toplam net.
+- Test/ders bazında sıralama aynı kuralla (AYT'de puan türü grubu içinde) yapılabilir.
+- Son sınıf ve mezun birlikte sıralanır (K1-2). Personel listede türe göre süzebilir; süzme sıra numarasını ve n'i değiştirmez, birlikte sıralamadaki değer gösterilir. Öğrenciye süzme açılmaz.
+- Geç katılan sıralamaya girer (Bölüm 2.2).
 - Tahmini puan sırası ayrı bir göstergedir; yalnızca aynı puan türü ve aynı katsayı seti içinde yapılır.
 - Sıralama anahtarı: net için 4, puan için 3 ondalığa yuvarlanmış değer.
 
@@ -160,13 +167,38 @@ sıra_i = 1 + (anahtarı i'ninkinden kesin büyük olan öğrenci sayısı)
 
 **Yorum:** Kurum içi sıradır; Türkiye başarı sırasını göstermez.
 
+### 7.1 Alan, puan türü ve AYT sıralaması
+
+Alan öğrencinin kayıt bilgisidir (REQ-AKD-02); puan türü sınav sonucunun hangi testlerden hesaplandığını belirler. Gereksinimler ve K1 kararları aradaki eşlemeyi tanımlamaz. Aşağıdaki birebir eşleme **varsayımdır** (V-A1, Bölüm 17) ve veri olarak tutulur:
+
+| Alan | Puan türü | Sıralamaya esas sınav | Puan türünün testleri [D-04] |
+|---|---|---|---|
+| Sayısal | SAY | AYT | Matematik, Fen Bilimleri |
+| Eşit ağırlık | EA | AYT | Matematik, Türk Dili ve Edebiyatı–Sosyal Bilimler-1 |
+| Sözel | SÖZ | AYT | Türk Dili ve Edebiyatı–Sosyal Bilimler-1, Sosyal Bilimler-2 |
+| Dil | DİL | YDT | Yabancı Dil |
+
+TYT puan türü her alandaki öğrenci için geçerlidir ve genel sıralamaya karşılık gelir. Test bileşimi ÖSYM kılavuzuyla doğrulanmadı [D-04]; koda gömülmez.
+
+```
+AYT_Net(i, PT) = Σ Net_test(i, t)      (t, PT puan türünün testleri)
+Grup(PT)       = denemeye katılan ve sınav tarihindeki alanı PT'ye eşlenen öğrenciler
+sıra(i, PT)    = 1 + (Grup(PT) içinde AYT_Net'i i'ninkinden kesin büyük olan sayısı)
+```
+
+- Kurum sırası `Grup(PT)` içinde, şube sırası aynı şubedeki `Grup(PT)` üyeleri arasında verilir; her biri kendi n'iyle gösterilir.
+- Puan türünün testlerinden biri öğrenci tarafından boş bırakılmışsa o test 0 net sayılır. Puan türü dışındaki testlerdeki işaretler öğrencinin test sonucunda görünür (Bölüm 2.2) ama `AYT_Net`'e girmez ve öğrenciyi başka puan türünde sıralamaya sokmaz.
+- Deneme bir puan türünün testlerinin tümünü içermiyorsa o puan türü için AYT sırası ve toplamı üretilmez; test bazında sonuçlar yine verilir.
+- Hedef bölümün puan türü (REQ-OGR-03) alandan farklı olsa da sıralama grubunu değiştirmez.
+- Tahmini puan sırası da aynı grupta yapılır (TYT puanında tüm katılanlar).
+
 ## 8. Tahmini puan
 
 > Tahmini puan ÖSYM puanı değildir ve ÖSYM sonucu gibi sunulmaz. Her ekran, rapor ve dışa aktarmada "Tahmini" ibaresi, katsayı setinin **yılı** ve **kaynağı** gösterilir.
 
 Bu belge gerçek katsayı **içermez**. Katsayıları ölçme-değerlendirme sorumlusu girer (açık sorular no. 8).
 
-Katsayı seti: puan türü (TYT, SAY, EA, SÖZ, DİL), yıl, kaynak (zorunlu metin), taban puan B, bileşen katsayıları cₜ (bileşen test veya ders olabilir), isteğe bağlı alt ve üst sınır, giren kullanıcı ve tarih.
+Katsayı seti: puan türü (TYT, SAY, EA, SÖZ, DİL; alanla ilişkisi Bölüm 7.1), yıl, kaynak (zorunlu metin), taban puan B, bileşen katsayıları cₜ (bileşen test veya ders olabilir), isteğe bağlı alt ve üst sınır, giren kullanıcı ve tarih.
 
 ```
 net'ₜ = Netₜ × (Nₜ / N_geçerli,ₜ)      (ScaleForCancelledInScore açıksa; değilse net'ₜ = Netₜ)
@@ -311,7 +343,7 @@ k = testteki geçerli soru sayısı.
 Öğrenciye gösterilen grup istatistikleri (ortalama, ortanca, σ, başarı yüzdesi, sıra):
 
 1. Hesaba giren kişi sayısı n < `MinGroupSize` (10) ise gizlenir. n, o gösterge için hesaba girenlerdir (girmeyenler sayılmaz).
-2. **Fark yoluyla çıkarım:** `n_kurum − n_şube` 1 ile 9 arasındaysa şube istatistiği de gizlenir; kurum istatistiği gösterilir.
+2. **Fark yoluyla çıkarım (K1-4):** `n_kurum − n_şube` 1 ile `MinGroupSize − 1` (9) arasındaysa şube istatistiği de gizlenir; kurum istatistiği gösterilir. AYT'de her iki n de aynı puan türü grubundan alınır.
 3. Gizlenen değer sunucudan hiç gönderilmez (ekran, PDF, Excel). "Grup küçük olduğu için gösterilmiyor" yazılır.
 4. Öğrencinin kendi D/Y/B, net, puan ve konu başarısı her zaman gösterilir.
 
@@ -337,6 +369,7 @@ Tümü sentetiktir. Katsayılar, hedefler ve puanlar **kurgusaldır**; ÖSYM ile
 | `katsayilar.csv` | Kurgusal katsayı seti |
 | `gelisim.csv` | Gelişim serisi (ana sınavdan bağımsız; netler ve puanlar girdi olarak verilmiştir) |
 | `hedefler.csv` | Kurgusal hedefler |
+| `ayt-siralama.csv` | AYT sıralama durumları (ana sınavdan bağımsız; test netleri girdi olarak verilmiştir; boş hücre: kapsam dışı ve işaretsiz) |
 
 | Beklenen | İçerik |
 |---|---|
@@ -348,6 +381,7 @@ Tümü sentetiktir. Katsayılar, hedefler ve puanlar **kurgusaldır**; ÖSYM ile
 | `beklenen-kazanim.csv` | Kurum ve örnek öğrenci başarıları |
 | `beklenen-gelisim.csv`, `beklenen-hedef.csv` | Gelişim ve hedefe uzaklık |
 | `beklenen-gizleme.csv` | Küçük grup gizleme durumları |
+| `beklenen-ayt-siralama.csv` | Puan türüne göre AYT neti, kurum ve şube sırası, n, ortalama (girdi: `ayt-siralama.csv`) |
 
 Varsayılan parametreler geçerlidir. Sayılar Bölüm 3'e göre yuvarlanmıştır; `r` ve KR-20 testlerde hassaslık için 4 ondalıkla verilmiştir.
 
@@ -366,6 +400,13 @@ Varsayılan parametreler geçerlidir. Sayılar Bölüm 3'e göre yuvarlanmışt�
 - r örneği (soru 1): kov(x, X) = 51/10 − 0,9 × 5,2 = 0,42; kov(x, R) = 0,42 − 0,09 = 0,33; var(R) = 6,36 + 0,09 − 0,84 = 5,61; r = 0,33 / √(0,09 × 5,61) = 0,4644.
 - Üst-alt grup: g = 3; 7 puanda eşitlik nedeniyle üst grup 4 (S01–S04), alt grup 3 kişidir (S08–S10).
 
+AYT sıralama örneği (A01–A09, personel görünümü; öğrenci görünümünde n < 10 olduğu için sıra gizlenir):
+
+- SAY: A03 (geç katıldı) 42,00 ile 1.; A01 ve A02 (mezun) 35,50 ile 2.; A04 18,25 ile 4. (n = 4, ortalama 131,25 / 4 = 32,81). A04'ün puan türü dışındaki 9,00 neti toplama girmez. A05 girmedi.
+- EA: A06 38,00 ile 1., A07 26,00 ile 2. (ortalama 32,00). SÖZ: A08 41,75 ile 1.
+- A09 (dil alanı) AYT'de işaretleme yapmış olsa da AYT sırası almaz.
+- Mezunlar süzülse A02'nin sırası 2 / 4 olarak kalır.
+
 ### 16.2 Politika değişince beklenen fark
 
 | Durum | Beklenen |
@@ -375,8 +416,21 @@ Varsayılan parametreler geçerlidir. Sayılar Bölüm 3'e göre yuvarlanmışt�
 
 ## 17. Açık konular
 
-1. Çift işaretleme ve iptal sorunun puanlanmasında varsayılanlar doğrulanmalı [D].
-2. İptal sorunun tahmini puanda ölçeklenmesi (Bölüm 8) ölçme sorumlusunca onaylanmalı.
-3. Katsayı seti, kaynağı ve yılı ile hedef puanların kaynağı kurumdan gelmeli.
-4. AYT/YDT denemesinin hangi TYT denemesiyle eşleşeceği için kurum uygulaması netleşmeli.
-5. Kurum sıralamasında mezunların ayrı gösterilip gösterilmeyeceği.
+### Kapananlar
+
+| Eski no | Konu | Sonuç |
+|---|---|---|
+| 1 | Çift işaretleme ve iptal soru varsayılanları | **Kapandı** (K1-4): çift işaret yanlış, iptal soru hesaptan çıkar. ÖSYM uygulamasıyla uyum doğrulaması açık: [D-02], [D-03] |
+| 2 | İptal sorunun tahmini puanda ölçeklenmesi | **Kapandı** (K1-4): net ölçeklenir (Bölüm 8) |
+| 5 | Kurum sıralamasında mezunlar | **Kapandı** (K1-2): birlikte sıralanır, personel türe göre süzer. [D-01] sonucu ayrı veri sorumlusu gerektirirse yeniden değerlendirilir |
+| S-01 | Geç katılan sıralama ve ortalamaya girer mi | **Kapandı** (K1-2): girer |
+
+### Açık olanlar
+
+| No | Soru | Geçici varsayım |
+|---|---|---|
+| 3 | Katsayı seti ile hedef puanların değerleri, kaynağı ve yılı (girişi ÖDS yapar) | Yoksa "katsayı tanımlı değil" gösterilir |
+| 4 | AYT/YDT denemesi hangi TYT denemesiyle eşleşecek? | Eşleşme deneme bazında elle tanımlanır (Bölüm 8) |
+| A-1 | Alan ile puan türü birebir mi? Öğrenci alanı dışındaki bir puan türünde de (ör. hedefi farklı olan) AYT sırasına ve tahmini puana girmeli mi? | V-A1: birebir eşleme; sıralama ve tahmini puan yalnızca TYT ve alanın puan türünde. Bu durumda hedef puan türü farklıysa hedefe uzaklık hesaplanmaz |
+| A-2 | Dil alanı öğrencisi AYT'ye de girerse sıralanacak mı? | Sıralanmaz; test sonuçları gösterilir |
+| A-3 | Personel türe göre süzdüğünde sıra, süzülen grup içinde yeniden mi numaralanmalı? | Yeniden numaralanmaz |

@@ -44,3 +44,6 @@ Hukukçuya iletilecek: H-01..H-11 (docs/50-guvenlik). Doğrulanacak mevzuat ve �
 | K2-2 | Öğrenciye yalnız cevap anahtarını gösteren ekran ilk sürümde olacak mı? (AS-06) | Karar bekliyor | |
 | K2-3 | Anonimleştirmede değiştirilemez denetim kaydındaki eski/yeni değerler ne olacak? | Mimar çözüm önerecek, hukukçu onaylayacak | |
 | K2-4 | Yayından sonra eklenen öğrencinin anahtarı görmüş olma riski | Risk kabul edilir, kayıt karnede işaretlenir | |
+| K2-5 | Öğrenci kendi alanı dışındaki puan türünde de puan ve sıra alsın mı? (A-1, REQ-OGR-03 ile ilişkili) | Hayır: yalnız TYT ve alanının puan türü | |
+| K2-6 | Dil alanı öğrencisi AYT'ye girerse sıralanır mı? (A-2) | Hayır | |
+| K2-7 | Personel türe göre süzünce sıra yeniden numaralanır mı? (A-3) | Hayır | |

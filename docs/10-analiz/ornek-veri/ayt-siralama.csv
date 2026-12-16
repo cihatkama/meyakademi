@@ -1,0 +1,10 @@
+ogrenci,alan,puan_turu,tur,sube,katilim,mat_net,fen_net,edsos1_net,sos2_net
+A01,sayisal,SAY,son_sinif,12A,katildi,20.00,15.50,,
+A02,sayisal,SAY,mezun,12B,katildi,25.00,10.50,,
+A03,sayisal,SAY,son_sinif,12A,gec_katildi,30.00,12.00,,
+A04,sayisal,SAY,son_sinif,12A,katildi,10.00,8.25,9.00,
+A05,sayisal,SAY,son_sinif,12A,girmedi,,,,
+A06,esit_agirlik,EA,son_sinif,12C,katildi,18.00,,20.00,
+A07,esit_agirlik,EA,son_sinif,12C,katildi,12.00,,14.00,
+A08,sozel,SÖZ,son_sinif,12D,katildi,,,22.75,19.00
+A09,dil,DİL,son_sinif,12E,katildi,5.00,,,
