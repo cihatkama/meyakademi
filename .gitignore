@@ -1,0 +1,14 @@
+bin/
+obj/
+.vs/
+*.user
+node_modules/
+dist/
+TestResults/
+.env
+.env.*
+!.env.example
+*.bak
+# gercek veri dosyalari depoya girmez
+veri-gercek/
+.claude/settings.local.json
