@@ -1,0 +1,378 @@
+# Modül sözleşmesi
+
+A2-01 · 16.12.2026 · Durum: K2 onayı bekliyor
+
+Bir modülün sisteme alınmak için sunması gerekenler, iskeletin adım adım kurulumu ve sınırları denetleyen mimari testler. Gerekçeler: `mimari.md` ve `adr/`. Örneklerde sonraki modül adaylarından **Devamsızlık** (`attendance`) kullanılmıştır; adlar örnektir.
+
+## 1. Zorunlu öğeler
+
+| # | Öğe | Nerede | Yazan | Denetleyen |
+|---|---|---|---|---|
+| Z-01 | Modül adı (`IModule.Name`), şema adı | Modül sınıfı | Mimar karar verir | MT-06, MT-07 |
+| Z-02 | Contracts projesi: izin kodları, sorgu arayüzleri, olaylar | `MeyAkademi.<Modul>.Contracts` | Modül geliştiricisi | MT-02, MT-05 |
+| Z-03 | Uygulama projesi, tek public tip modül sınıfı | `MeyAkademi.<Modul>` | Modül geliştiricisi | MT-04 |
+| Z-04 | Kendi şeması, tek DbContext, migration'lar | `Data/` | Modül geliştiricisi | MT-06, veri tabanı mühendisi |
+| Z-05 | Sürümlü API (`/api/v1/{name}`), her uç noktada izin | `Features/` | Modül geliştiricisi; sözleşme sistem analisti | MT-07, MT-08 |
+| Z-06 | İzin listesi ve rol eşlemesi, Türkçe adları | Modül sınıfı, `Resources/Messages.resx` | Modül geliştiricisi | MT-09 |
+| Z-07 | Yayımlanan ve dinlenen olaylar | Contracts, `Integration/` | Modül geliştiricisi; tasarım sistem analisti | MT-05, MT-14 |
+| Z-08 | İzinli bağımlılıkların `mimari.md` Bölüm 3.1'e eklenmesi | `mimari.md` | Mimar | MT-01, MT-11 |
+| Z-09 | Denetim entegrasyonu (değişiklik ve erişim) | Varlıklar, uç noktalar | Modül geliştiricisi | Entegrasyon testi |
+| Z-10 | Öğrenci verisi tutuyorsa `students.student-anonymized` işleyicisi ve `IPersonalDataExporter` | `Integration/` | Modül geliştiricisi | Entegrasyon testi |
+| Z-11 | Açma/kapama ayarı ve bağımlılık bildirimi | Modül sınıfı, `appsettings.json` | Modül geliştiricisi | MT-10 |
+| Z-12 | DB kullanıcısı ve yetki betiği | `deploy/database` | Veri tabanı mühendisi | MT-13 |
+| Z-13 | Host kataloğu satırı, çözüm dosyası, proje referansı | Host, `MeyAkademi.slnx` | Backend takım lideri | Derleme |
+| Z-14 | Arayüz manifesti (menü ve rotalar) | `src/frontend/src/modules/<name>/index.ts` | Frontend geliştiricisi | Frontend lideri |
+| Z-15 | Testler: birim, entegrasyon (izin/ret dahil), uçtan uca | Bölüm 4 | Geliştirici, test ajanları | QA lideri |
+| Z-16 | Veri envanteri güncellemesi (KVKK) | `docs/50-guvenlik` | Güvenlik uzmanı | K4 |
+| Z-17 | Kullanıcı kılavuzu bölümü | `docs/70-kilavuz` | Teknik yazar | K4 |
+
+## 2. BuildingBlocks'un sağladığı arayüz
+
+A3'te backend takım lideri yazar. Modüller yalnız bunları kullanır; adlar bu belgeyle bağlayıcıdır, değişikliği bu belgede güncellenir.
+
+| Tip | Proje | Görev |
+|---|---|---|
+| `IIntegrationEvent`, `IntegrationEventAttribute(string name)`, `PagedResult<T>` | BuildingBlocks.Contracts | Olay işareti ve adı, sayfalı sonuç |
+| `IModule` | BuildingBlocks | Modül kaydı (aşağıda) |
+| `PermissionDefinition(string Code, IReadOnlyList<string> Roles)`, `SystemRoles` | BuildingBlocks | İzin ve sabit roller |
+| `RequirePermission(this RouteHandlerBuilder, string code)` | BuildingBlocks | Uç noktaya izin politikası ve meta veri |
+| `ICurrentUser` (`UserId`, `Roles`, `StudentId`, `HasPermission`) | BuildingBlocks | Oturumdaki kullanıcı |
+| `ModuleDbContext`, `AddModuleDbContext<T>(configuration, moduleName)`, `ModuleDbContext.DesignTimeOptions<T>(schema)` | BuildingBlocks | Şema, harmanlama kuralları, outbox/inbox, denetim kesicisi, bağlantı dizesi `ConnectionStrings:{name}` |
+| `PropertyBuilder<string>.IsCode()` | BuildingBlocks | Kod sütununa `Latin1_General_100_BIN2` |
+| `db.Publish(IIntegrationEvent)` | BuildingBlocks | Olayı outbox'a ekler (SaveChanges ile yazılır) |
+| `IIntegrationEventHandler<T>`, `AddIntegrationEventHandler<TEvent, THandler, TDbContext>()` | BuildingBlocks | Olay işleyici; inbox `TDbContext` şemasında |
+| `IAuditedEntity` (`Guid? SubjectStudentId`), `[PersonalData]`, `db.SetChangeReason(string)` | BuildingBlocks | Değişiklik denetimi |
+| `IAuditLog.RecordAsync(AuditEvent, CancellationToken)` | BuildingBlocks (uygulaması Audit'te) | Görüntüleme, dışa aktarma, güvenlik olayı |
+| `IPersonalDataExporter` | BuildingBlocks | Öğrenci veri dökümüne modül katkısı |
+| `Problems` (`NotFound`, `Conflict`, `Validation`, `Forbidden`) | BuildingBlocks | ProblemDetails yanıtları, `code` ile |
+| `SafeFileReader` | BuildingBlocks | Güvenli XLSX/CSV/TXT okuma, izinli sütun listesi |
+| `SqlServerFixture`, `TestApp` (rolle oturum açmış HTTP istemcisi), sentetik kullanıcılar | BuildingBlocks.Testing | Testler |
+
+```csharp
+public interface IModule
+{
+    string Name { get; }              // küçük harf, route öneki ve ayar anahtarı: "attendance"
+    string? Schema { get; }           // tablosu yoksa null
+    bool CanBeDisabled { get; }
+    IReadOnlyList<string> DependsOn { get; }        // senkron çağrılan modüllerin Name'leri
+    IReadOnlyList<PermissionDefinition> Permissions { get; }
+    void AddServices(IServiceCollection services, IConfiguration configuration);
+    void MapEndpoints(IEndpointRouteBuilder group);  // grup zaten /api/v1/{Name}
+}
+```
+
+## 3. İskelet kurulumu (adım adım)
+
+Yer tutucular: `<Modul>` PascalCase (`Attendance`), `<name>` küçük harf (`attendance`).
+
+### Adım 1: Mimar onayı
+
+Etki analizinde (süreç 8.2) mimar şunları yazar: `Name`, şema adı (T-SQL ayrılmış sözcüğü olamaz), kapatılabilirlik, senkron bağımlılıklar ve dinlenen olaylar. Mimar `mimari.md` Bölüm 3 ve 3.1 tablolarını günceller. Senkron grafik döngüsüz kalmalıdır.
+
+### Adım 2: Projeler
+
+```text
+src/backend/Modules/Attendance/
+  MeyAkademi.Attendance.Contracts/MeyAkademi.Attendance.Contracts.csproj
+  MeyAkademi.Attendance/MeyAkademi.Attendance.csproj
+  MeyAkademi.Attendance.Tests/MeyAkademi.Attendance.Tests.csproj
+```
+
+Contracts projesi (yalnız bu referans):
+
+```xml
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\BuildingBlocks\MeyAkademi.BuildingBlocks.Contracts\MeyAkademi.BuildingBlocks.Contracts.csproj" />
+  </ItemGroup>
+</Project>
+```
+
+Uygulama projesi (diğer modüllerden yalnız izinli Contracts):
+
+```xml
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\MeyAkademi.Attendance.Contracts\MeyAkademi.Attendance.Contracts.csproj" />
+    <ProjectReference Include="..\..\..\BuildingBlocks\MeyAkademi.BuildingBlocks\MeyAkademi.BuildingBlocks.csproj" />
+    <ProjectReference Include="..\..\Academics\MeyAkademi.Academics.Contracts\MeyAkademi.Academics.Contracts.csproj" />
+    <ProjectReference Include="..\..\Students\MeyAkademi.Students.Contracts\MeyAkademi.Students.Contracts.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="MeyAkademi.Attendance.Tests" />
+    <EmbeddedResource Update="Resources\Messages.resx" />
+  </ItemGroup>
+</Project>
+```
+
+Sürümler `Directory.Packages.props`'tadır; csproj'da `Version` yazılmaz. Ortak ayarlar `Directory.Build.props`'tan gelir, tekrarlanmaz. Çözüme ekleme ve Host referansı Adım 10'dadır.
+
+### Adım 3: Contracts
+
+```csharp
+namespace MeyAkademi.Attendance.Contracts;
+
+public static class AttendancePermissions
+{
+    public const string RecordsRead = "attendance.records.read";
+    public const string RecordsManage = "attendance.records.manage";
+}
+
+// Başka modüllerin okuyacağı veri (yalnız gerekiyorsa). Toplu, async, DTO döner.
+public interface IAttendanceQueries
+{
+    Task<IReadOnlyList<AbsenceSummary>> GetSummariesAsync(
+        IReadOnlyCollection<Guid> studentIds, DateOnly from, DateOnly to, CancellationToken ct);
+}
+
+public sealed record AbsenceSummary(Guid StudentId, int AbsentDays);
+
+// Olay: yalnız kimlik, tarih, sayı. Ad biçimi {module}.{olay}.v{n}
+[IntegrationEvent("attendance.absence-recorded.v1")]
+public sealed record AbsenceRecorded(Guid StudentId, DateOnly Date) : IIntegrationEvent;
+```
+
+Kurallar: kullanıcıya dönecek veriyi veren metot kapsamı kendisi uygular; kapsamsız metotlar ayrı `I<Ad>SystemQueries` arayüzündedir. Contracts'ta EF, ASP.NET Core veya iş mantığı yoktur.
+
+### Adım 4: Veri ve migration
+
+```csharp
+namespace MeyAkademi.Attendance.Data;
+
+internal sealed class AttendanceDbContext(DbContextOptions<AttendanceDbContext> options)
+    : ModuleDbContext(options)
+{
+    protected override string Schema => "attendance";
+
+    public DbSet<AttendanceRecord> Records => Set<AttendanceRecord>();
+
+    protected override void OnModuleModelCreating(ModelBuilder modelBuilder) =>
+        modelBuilder.ApplyConfigurationsFromAssembly(typeof(AttendanceDbContext).Assembly);
+}
+
+internal sealed class AttendanceDesignTimeFactory : IDesignTimeDbContextFactory<AttendanceDbContext>
+{
+    public AttendanceDbContext CreateDbContext(string[] args) =>
+        new(ModuleDbContext.DesignTimeOptions<AttendanceDbContext>("attendance"));
+}
+```
+
+```csharp
+namespace MeyAkademi.Attendance.Domain;
+
+internal sealed class AttendanceRecord : IAuditedEntity
+{
+    public Guid Id { get; private set; }
+    public Guid StudentId { get; private set; }      // başka modülün kimliği: yalnız değer, FK yok
+    public Guid SectionId { get; private set; }
+    public DateOnly Date { get; private set; }
+    public AttendanceStatus Status { get; private set; }
+    [PersonalData] public string? Note { get; private set; }
+    public byte[] Version { get; private set; } = [];  // rowversion
+
+    Guid? IAuditedEntity.SubjectStudentId => StudentId;
+}
+```
+
+Yapılandırmada: `Version` için `.IsRowVersion()`, kod sütunlarında `.IsCode()`, metinlerde uzunluk, ondalıkta hassasiyet. Kullanıcı metni sütunları otomatik `Turkish_100_CI_AS` olur.
+
+Migration komutları (depo kökünden):
+
+```text
+dotnet ef migrations add Initial --project src/backend/Modules/Attendance/MeyAkademi.Attendance --startup-project src/backend/Host/MeyAkademi.Host --context AttendanceDbContext --output-dir Data/Migrations
+dotnet ef migrations script --idempotent --project src/backend/Modules/Attendance/MeyAkademi.Attendance --startup-project src/backend/Host/MeyAkademi.Host --context AttendanceDbContext
+```
+
+Üretilen SQL'i veri tabanı mühendisi inceler. Migration elle düzenlenebilir ama başka şemaya dokunamaz. Komutların A3'te Host başlangıç projesiyle çalıştığı doğrulanacak.
+
+### Adım 5: Modül sınıfı
+
+```csharp
+namespace MeyAkademi.Attendance;
+
+public sealed class AttendanceModule : IModule
+{
+    public string Name => "attendance";
+    public string? Schema => "attendance";
+    public bool CanBeDisabled => true;
+    public IReadOnlyList<string> DependsOn => ["academics", "students"];
+
+    public IReadOnlyList<PermissionDefinition> Permissions =>
+    [
+        new(AttendancePermissions.RecordsRead,
+            [SystemRoles.InstitutionManager, SystemRoles.Counselor, SystemRoles.Teacher]),
+        new(AttendancePermissions.RecordsManage, [SystemRoles.Teacher]),
+    ];
+
+    public void AddServices(IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddModuleDbContext<AttendanceDbContext>(configuration, Name);
+        services.AddScoped<IAttendanceQueries, AttendanceQueries>();
+        services.AddScoped<IPersonalDataExporter, AttendancePersonalDataExporter>();
+        services.AddIntegrationEventHandler<StudentAnonymized, StudentAnonymizedHandler, AttendanceDbContext>();
+    }
+
+    public void MapEndpoints(IEndpointRouteBuilder group)
+    {
+        RecordAttendance.Map(group);
+        GetSectionAttendance.Map(group);
+    }
+}
+```
+
+`DependsOn`, projedeki modül Contracts referanslarıyla aynı olmalıdır (MT-11).
+
+### Adım 6: Uç nokta
+
+Bir özellik = bir klasör, uç nokta + işleyici + istek/yanıt tipleri.
+
+```csharp
+namespace MeyAkademi.Attendance.Features.RecordAttendance;
+
+internal static class RecordAttendance
+{
+    internal sealed record Item(Guid StudentId, AttendanceStatus Status, [property: MaxLength(200)] string? Note);
+    internal sealed record Request(Guid SectionId, DateOnly Date, [property: Required] IReadOnlyList<Item> Items);
+
+    public static void Map(IEndpointRouteBuilder group) =>
+        group.MapPost("/records", HandleAsync)
+             .RequirePermission(AttendancePermissions.RecordsManage);
+
+    private static async Task<IResult> HandleAsync(
+        Request request, AttendanceDbContext db, ICurrentUser user,
+        ITeachingScopeQueries teachingScope, CancellationToken ct)
+    {
+        // Kayıt düzeyi kapsam sunucuda; istemciden gelen kimliğe güvenilmez.
+        var sections = await teachingScope.GetSectionIdsAsync(user.UserId, request.Date, ct);
+        if (!sections.Contains(request.SectionId))
+            return Problems.NotFound("attendance.section-not-found");   // yok ve kapsam dışı aynı yanıt
+
+        // ... varlıkları oluştur/güncelle; gerekirse db.Publish(new AbsenceRecorded(...));
+        await db.SaveChangesAsync(ct);   // değişiklik denetimi ve outbox aynı işlemde
+        return Results.NoContent();
+    }
+}
+```
+
+Okuma uç noktasında öğrenci kişisel verisi veya sonucu dönüyorsa, yanıttan önce:
+
+```csharp
+await audit.RecordAsync(AuditEvent.View("attendance.records", studentIds), ct);
+```
+
+Uç nokta kuralları: async ve `CancellationToken`; okumada `AsNoTracking`; listede sayfalama; URL'de yalnız GUID, metin aramada `POST .../search`; ÖĞR için öğrenci kimliği `user.StudentId`'den; hata metni kaynak dosyasından, kişisel veri yok; yayınlanmış sonuç değişikliğinde `db.SetChangeReason(gerekçe)`.
+
+### Adım 7: Olay işleyicileri
+
+```csharp
+namespace MeyAkademi.Attendance.Integration;
+
+internal sealed class StudentAnonymizedHandler(AttendanceDbContext db)
+    : IIntegrationEventHandler<StudentAnonymized>
+{
+    public Task HandleAsync(StudentAnonymized e, CancellationToken ct) =>
+        db.Records.Where(r => r.StudentId == e.StudentId)
+                  .ExecuteUpdateAsync(s => s.SetProperty(r => r.Note, (string?)null), ct);
+}
+```
+
+Dağıtıcı işleyiciyi abone DbContext'inde bir işlem içinde çalıştırır ve inbox kaydını aynı işlemde yazar. İşleyici yinelenebilir ve sıradan bağımsız olmalıdır. `ExecuteUpdate`/`ExecuteDelete` değişiklik denetimini atlar; `IAuditedEntity` tablolarında yalnız anonimleştirme işleyicisinde kullanılır.
+
+### Adım 8: Kaynak dosyası
+
+`Resources/Messages.resx`: Türkçe metinler; derlemede `[assembly: NeutralResourcesLanguage("tr-TR")]`. Anahtarlar: her izin kodu (izinin Türkçe adı), her hata kodu (`attendance.section-not-found`). Kodda kullanıcıya görünen Türkçe metin yazılmaz.
+
+### Adım 9: Ayarlar
+
+```json
+{
+  "Modules": { "attendance": { "Enabled": true } },
+  "ConnectionStrings": { "attendance": "" }
+}
+```
+
+Bağlantı dizesinin değeri depoya yazılmaz; ortamda Docker secret'tan gelir. Modüle özgü ayarlar `Modules:attendance:*` altında, seçenek sınıfıyla (`IOptions<T>`) ve başlangıçta doğrulanarak okunur.
+
+### Adım 10: Ortak dosyalar (geliştirici ister, sahibi yapar)
+
+- Backend takım lideri: projeleri `MeyAkademi.slnx`'e ekler, Host'a proje referansı ve `ModuleCatalog`'a `new AttendanceModule()` satırını ekler, yeni paket gerekiyorsa `Directory.Packages.props`'u günceller (ADR-011 listesinde olmalı).
+- Veri tabanı mühendisi: `app_attendance` kullanıcısını ve yalnız `attendance` şemasında DML yetkisini `deploy/database` betiğine ekler.
+- DevOps: migrator'a modülün `efbundle` adımını ekler.
+
+### Adım 11: Arayüz
+
+```ts
+// src/frontend/src/modules/attendance/index.ts
+import type { ModuleManifest } from '@/shell/module-manifest';
+
+export const manifest: ModuleManifest = {
+  name: 'attendance',
+  routes: [
+    { path: '/attendance', permission: 'attendance.records.read', load: () => import('./pages/AttendancePage') },
+  ],
+  menu: [
+    { labelKey: 'attendance.menu.title', path: '/attendance', permission: 'attendance.records.read', order: 700 },
+  ],
+};
+```
+
+`ModuleManifest` tipini frontend lideri kabukta sağlar; alan adları A3'te kesinleşir. Modül yalnız `@/shared` ve `@/shell`'in dışa açtığı API'yi içe aktarır. Metinler `src/modules/attendance/i18n/` altında Türkçe.
+
+## 4. Testler
+
+Modül test projesi `MeyAkademi.<Modul>.Tests`: xunit.v3, gerçek SQL Server (Testcontainers; test derlemesi başına bir konteyner ve bir veri tabanı, tüm migration'lar uygulanmış). Bellek içi veri tabanı kullanılmaz. Her test kendi sentetik verisini benzersiz kimliklerle kurar, veriyi sıfırlamaya dayanmaz. Zaman `TimeProvider` ile sabitlenir.
+
+| Tür | Zorunlu kapsam |
+|---|---|
+| Birim | Domain kuralları, hesaplar, durum geçişleri; her REQ kabul ölçütüne en az bir test |
+| Entegrasyon (modül) | Her uç nokta: başarılı yol; doğrulama hatası (400); **her rol için izin/ret** (izinli roller 2xx, diğerleri 403, anonim 401); kapsam dışı kayıt 404; eşzamanlı güncelleme 409 (varsa); değişiklik ve görüntüleme sonrası denetim kaydı; yanıt ve hata gövdesinde kişisel veri yok |
+| Entegrasyon (olay) | Yayımlanan olay outbox'ta; dinlenen olay işlenince beklenen değişiklik; aynı olay iki kez gelince tek etki |
+| KVKK | `student-anonymized` sonrası modülde ad/numara/serbest metin kalmaz; `IPersonalDataExporter` öğrencinin verisini döner |
+| Türkçe | Kullanıcı metninde arama/sıralama varsa İ/ı testi |
+| Uçtan uca | Kritik yolculuk (otomasyon test mühendisi, `tests/e2e`) |
+
+## 5. Mimari testler
+
+`tests/architecture/MeyAkademi.ArchitectureTests` (backend takım lideri yazar). Ek kütüphane yok: proje dosyası okuma, `Assembly.GetReferencedAssemblies()`, yansıma, EF model meta verisi ve Host'un `EndpointDataSource`'u kullanılır. Modül listesi Host'taki `ModuleCatalog`'dan alınır; yeni modül test değiştirilmeden denetlenir. İzinli bağımlılık tablosu testte veri olarak tutulur ve `mimari.md` Bölüm 3.1 ile aynıdır.
+
+| No | Denetim | Yöntem |
+|---|---|---|
+| MT-01 | Modül projesi yalnız kendi Contracts'ına, BuildingBlocks'a ve Bölüm 3.1'de izinli modüllerin Contracts'ına referans verir; başka modülün uygulama projesine asla | csproj `ProjectReference` + derleme referansları |
+| MT-02 | Contracts projesi yalnız `BuildingBlocks.Contracts` ve BCL'e bağlıdır; EF Core ve ASP.NET Core derlemesi yok | Derleme referansları |
+| MT-03 | BuildingBlocks hiçbir modüle referans vermez; modül uygulama projelerine yalnız Host ve modülün kendi test projesi referans verir | csproj |
+| MT-04 | Modül uygulama derlemesinde tek public tip `IModule` uygulayan sınıftır | Yansıma |
+| MT-05 | Contracts'taki public tipler arayüz, `sealed record`, enum veya sabit sınıfıdır. Olaylar `IIntegrationEvent` uygular, `[IntegrationEvent]` adı `{module}.` ile başlar, `.v{n}` ile biter ve tüm sistemde benzersizdir | Yansıma |
+| MT-06 | Modülün en çok bir DbContext'i vardır, `ModuleDbContext`'ten türer; tüm tablolar `IModule.Schema`'dadır; migration geçmiş tablosu şemadadır; başka derlemeden varlık tipi yoktur; `Schema` null ise DbContext yoktur | EF `Model.GetEntityTypes()` (bağlantısız) |
+| MT-07 | Modülün tüm uç noktaları `/api/v1/{Name}/` altındadır | `EndpointDataSource` + modül meta verisi |
+| MT-08 | Her uç noktada `RequirePermission` meta verisi vardır ve kod kayıtlı bir izindir; istisnalar testteki sabit anonim/oturum-yeterli listesindedir | `EndpointDataSource` |
+| MT-09 | İzin kodları benzersizdir, `{Name}.` ile başlar, her birinin Türkçe kaynak girdisi vardır, rolleri `SystemRoles`'tadır | Yansıma + kaynak |
+| MT-10 | Her kapatılabilir modül kapalıyken Host başlar ve uç noktaları 404 döner; kapalı modüle bağımlı modül açıksa Host başlamaz; çekirdek modül kapatılamaz | WebApplicationFactory, ayar geçersiz kılma |
+| MT-11 | `IModule.DependsOn`, MT-01'de bulunan modül Contracts referanslarıyla aynıdır; senkron grafik döngüsüzdür | Yansıma + csproj |
+| MT-12 | Yasaklı API'ler: `EnableSensitiveDataLogging`, `Database.Migrate`/`EnsureCreated` (üretim kodu), `FromSqlRaw`/`ExecuteSqlRaw`, `TransactionScope`, `DateTime.Now`/`DateTime.UtcNow` (`TimeProvider` kullanılır), kültürsüz `ToUpper`/`ToLower` | `BannedSymbols.txt` + BannedApiAnalyzers (derleme hatası) |
+| MT-13 | Her modül DB kullanıcısı başka modülün şemasına SELECT yapamaz; `app_audit` ana denetim tablosunda UPDATE/DELETE yapamaz | Testcontainers, `deploy/database` betiğiyle oluşturulan kullanıcılar |
+| MT-14 | Her olay tipi JSON'a yazılıp okununca eşittir | Yansıma + System.Text.Json |
+
+Arayüz tarafı: ESLint `no-restricted-imports` ile `src/modules/<a>` içinden `src/modules/<b>` içe aktarımı derleme hatasıdır (frontend lideri).
+
+## 6. Yapılmaz
+
+- Başka modülün tablosuna, şemasına veya `internal` tipine erişmek; şemalar arası FK; iki DbContext'i tek işlemde kullanmak.
+- Contracts'a EF varlığı, iş mantığı veya ASP.NET Core tipi koymak.
+- Öğrenci adı/numarasını kendi tablosunda kopyalamak (gösterimde `IStudentQueries`).
+- Olay yükünde kişisel veri taşımak; log, hata mesajı veya URL'ye kişisel veri yazmak.
+- İzinsiz uç nokta; kapsamı arayüzde uygulamak; ÖĞR'nin öğrenci kimliğini istekten almak.
+- Migration dışında şema değişikliği; uygulama başlarken migration.
+- ADR-011 listesinde olmayan paket eklemek; repository, aracı (mediator), nesne eşleyici katmanı eklemek.
+- Host veya kabuk dosyalarını modül geliştiricisinin değiştirmesi (Adım 10).
+
+## 7. Modül kabul kontrol listesi (K4 öncesi)
+
+- [ ] Z-01..Z-17 tamam.
+- [ ] `dotnet build` uyarısız, modül ve mimari testler geçiyor (komut çıktısıyla).
+- [ ] Her uç nokta için rol bazlı izin/ret testi var.
+- [ ] Migration SQL'i veri tabanı mühendisince incelendi.
+- [ ] Modül kapalıyken sistem çalışıyor, menüsü görünmüyor.
+- [ ] Güvenlik incelemesinde kritik/yüksek bulgu yok.
