@@ -14,3 +14,11 @@ Son güncelleme: 16.12.2026
 ## Ortam
 - Var: .NET SDK 10.0.403, Docker 29.9.2, Docker Compose 5.6.1, sqlcmd.
 - Eksik: Node.js (React arayüzü için A3'ten önce gerekli).
+
+## Devam notu (16.12.2026)
+K2 onaylandı. 5 saatlik kullanım limiti %86 olduğu için işlemler duraklatıldı.
+Ürün sahibi talimatı: limit yenilenince onay beklemeden devam et; limit dolmaya
+yaklaşınca yine duraklat. K4 ve K5 onay kapıları geçerlidir.
+Sıradaki adımlar:
+1. K2 kararlarını belgelere işlet (is-analisti, sistem-analisti, yazilim-mimari, ux-tasarimcisi, guvenlik-kvkk-uzmani, qa-takim-lideri) ve commit et.
+2. A3 iskeleti: backend ve deploy; arayüz ve uçtan uca test için Node.js gerekli.
