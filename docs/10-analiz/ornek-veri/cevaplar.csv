@@ -1,0 +1,13 @@
+ogrenci,sube,katilim,kitapcik,cevaplar
+S01,12A,katildi,A,ABCDEABCDAA
+S02,12B,katildi,B,CABBDEAABC-
+S03,12A,katildi,A,ABCDEAC-AE-
+S04,12B,katildi,B,CABBDEB-ACA
+S05,12A,katildi,A,ABCDAABB-AC
+S06,12B,katildi,B,CABCDE*A--A
+S07,12A,katildi,A,ABCAAACB--D
+S08,12B,katildi,B,DACCDEB-A--
+S09,12A,katildi,A,ABDABC-----
+S10,12A,katildi,B,CBCCAAB-EBA
+S11,12A,girmedi,,
+S12,12B,girmedi,,

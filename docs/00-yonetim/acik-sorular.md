@@ -16,3 +16,22 @@ A0 soruları 16.12.2026 tarihinde yanıtlandı. "Öneri", yanıt "öneriler uygu
 | 10 | Kurum hesabıyla tek oturum (Microsoft veya Google) istenecek mi? | MVP'de hayır; sonradan eklenebilir | Öneri onaylandı (16.12.2026) |
 
 Takipte: optik okuyucu markası ve gerçek dosya biçimi henüz bilinmiyor. Deneme modülünden önce gerekli.
+
+## K1 kararları (A1 sonu)
+
+Ayrıntı: docs/10-analiz, docs/30-tasarim, docs/50-guvenlik. Onaylanınca analist belgelere işler.
+
+| # | Karar | Öneri | Yanıt |
+|---|---|---|---|
+| K1-1 | Örgün okul mezun öğrenci kaydedebilir mi? (D-01) | Kurum veya hukukçuyla teyit; teyide kadar gerçek mezun verisi alınmaz, modele kurum birimi boyutu eklenir | Onaylandı (16.12.2026) |
+| K1-2 | Sıralama kuralları (S-01, S-02, S-03) | Geç katılan dahil; mezun ve son sınıf birlikte, türe göre süzme; AYT puan türüne göre | Onaylandı (16.12.2026) |
+| K1-3 | Yayınlanan sonuç ve ayrılan öğrenci (S-04, S-05) | Sonuç geri çekilmez, düzeltilir; ayrılanın hesabı hemen kapanır | Onaylandı (16.12.2026) |
+| K1-4 | Hesap kuralları | Çift işaret yanlış; iptal soru hesaptan çıkar, tahmini puanda net ölçeklenir; çıkarımı önlemek için şube istatistiği de gizlenir | Onaylandı (16.12.2026) |
+| K1-5 | Yüksek güvenlik bulguları (B-01, B-03, B-04, B-05, B-06) ve toplu hesap kilitlenmesi (B-02) gereksinimlere işlensin mi? | Evet | Onaylandı (16.12.2026) |
+| K1-6 | T.C. kimlik no, doğum tarihi, iletişim bilgisi (D-10) | İlk sürümde işlenmez | Onaylandı (16.12.2026) |
+| K1-7 | Erişim (S-G1, S-G2, S-G3, S-G5) | İnternetten erişim; kurum yöneticisi sınav öncesi anahtarı görmez; öğretmen ve rehber yayından önce sonuç görmez; personel için TOTP | Onaylandı (16.12.2026) |
+| K1-8 | Yedek yeri (S-G4) | Şifreli, bir kopyası kurum dışında | Onaylandı (16.12.2026) |
+| K1-9 | Optik ve içe aktarma (AS-01, AS-02, AS-03) | Kayıtsız satır gerekçeyle hariç tutulur; yeniden içe aktarma öğrenci bilgisini güncellemez; TYT'ye herkes, AYT/YDT'ye alanı uyan beklenir | Onaylandı (16.12.2026) |
+| K1-10 | Öğrencinin soru bazında cevaplarını görmesi (AS-04) | Sonraki sürüm | Onaylandı (16.12.2026) |
+
+Hukukçuya iletilecek: H-01..H-11 (docs/50-guvenlik). Doğrulanacak mevzuat ve ÖSYM maddeleri: D-01..D-11 (docs/10-analiz/gereksinimler.md).

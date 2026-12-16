@@ -3,8 +3,8 @@
 | Aşama | İçerik | Kapı | Durum |
 |---|---|---|---|
 | A0 | Kurulum | Açık soruların yanıtlanması | Tamamlandı |
-| A1 | Analiz | K1 (ürün sahibi) | Devam ediyor |
-| A2 | Tasarım | K2 (ürün sahibi) | Başlamadı |
+| A1 | Analiz | K1 (ürün sahibi) | Onaylandı |
+| A2 | Tasarım | K2 (ürün sahibi) | Devam ediyor |
 | A3 | Yürüyen iskelet | K3 (mimar, QA lideri) | Başlamadı |
 | A4.1 | Kimlik ve Denetim | K4 (ürün sahibi) | Başlamadı |
 | A4.2 | Akademik Yapı ve Öğrenci | K4 | Başlamadı |

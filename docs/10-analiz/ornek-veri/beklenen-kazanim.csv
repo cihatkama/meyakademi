@@ -1,0 +1,15 @@
+kapsam,duzey,ad,soru_sayisi,dogru,payda,basari_yuzde,yetersiz_veri
+kurum,kazanim,K1,3,25,30,83.33,0
+kurum,kazanim,K2,4,22,40,55.00,0
+kurum,kazanim,K3,2,4,20,20.00,1
+kurum,kazanim,K4,1,1,10,10.00,1
+kurum,konu,Sayılar,3,25,30,83.33,0
+kurum,konu,Cebir,4,22,40,55.00,0
+kurum,konu,Üçgenler,2,4,20,20.00,1
+kurum,konu,Çember,1,1,10,10.00,1
+kurum,ders,Matematik,7,47,70,67.14,0
+kurum,ders,Geometri,3,5,30,16.67,0
+S05,kazanim,K1,3,3,3,100.00,0
+S05,kazanim,K2,4,3,4,75.00,0
+S05,kazanim,K3,2,0,2,0.00,1
+S05,kazanim,K4,1,0,1,0.00,1

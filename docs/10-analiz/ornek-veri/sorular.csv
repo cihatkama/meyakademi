@@ -1,0 +1,12 @@
+soru_no,ders,konu,kazanim,anahtar,iptal,kitapcik_a_sira,kitapcik_b_sira
+1,Matematik,Sayılar,K1,A,0,1,2
+2,Matematik,Sayılar,K1,B,0,2,3
+3,Matematik,Sayılar,K1,C,0,3,1
+4,Matematik,Cebir,K2,D,0,4,5
+5,Matematik,Cebir,K2,E,0,5,6
+6,Matematik,Cebir,K2,A,0,6,7
+7,Matematik,Cebir,K2,B,0,7,4
+8,Geometri,Üçgenler,K3,C,0,8,10
+9,Geometri,Üçgenler,K3,D,0,9,11
+10,Geometri,Çember,K4,E,0,10,8
+11,Geometri,Çember,K4,A,1,11,9
