@@ -1,0 +1,322 @@
+openapi: 3.1.0
+info: { title: Analitik, version: '1' }
+servers: [ { url: /api/v1/analytics } ]
+security: [ { session: [] } ]
+# Tümünde yalnız yayınlanmış/düzeltilmiş sonuç kullanılır (item-preview hariç).
+paths:
+  /me/exams:
+    get:
+      operationId: listMyReportCards
+      x-permission: analytics.report-cards.read-own
+      x-scope: own
+      x-req: [REQ-RPR-01]
+      x-errors: []
+      parameters: [ { $ref: 'common.yaml#/components/parameters/Page' }, { $ref: 'common.yaml#/components/parameters/PageSize' } ]
+      responses:
+        '200': { description: Yeniden eskiye, content: { application/json: { schema: { $ref: '#/components/schemas/ExamPage' } } } }
+        default: { $ref: 'common.yaml#/components/responses/Problem' }
+  /me/exams/{examId}/report-card:
+    parameters: [ { $ref: 'common.yaml#/components/parameters/ExamId' } ]
+    get:
+      operationId: getMyReportCard
+      x-permission: analytics.report-cards.read-own
+      x-scope: own; küçük grup gizleme; denetlenir
+      x-req: [REQ-RPR-01, REQ-ANL-01, REQ-ANL-02, REQ-ANL-03, REQ-ANL-04, REQ-ANL-05, REQ-ANL-06, REQ-ANL-07]
+      x-errors: []
+      responses:
+        '200': { description: Karne, content: { application/json: { schema: { $ref: '#/components/schemas/ReportCard' } } } }
+        default: { $ref: 'common.yaml#/components/responses/Problem' }
+  /me/trend:
+    get:
+      operationId: getMyTrend
+      x-permission: analytics.report-cards.read-own
+      x-scope: own; denetlenir
+      x-req: [REQ-ANL-02]
+      x-errors: []
+      x-unpaged: true
+      parameters: [ { name: examType, in: query, required: true, schema: { $ref: 'common.yaml#/components/schemas/ExamType' } } ]
+      responses:
+        '200': { description: Tarih sıralı, content: { application/json: { schema: { $ref: '#/components/schemas/Trend' } } } }
+        default: { $ref: 'common.yaml#/components/responses/Problem' }
+  /me/outcomes:
+    get:
+      operationId: getMyOutcomes
+      x-permission: analytics.report-cards.read-own
+      x-scope: own; denetlenir
+      x-req: [REQ-ANL-07]
+      x-errors: []
+      x-unpaged: true
+      parameters: [ { name: examId, in: query, required: true, description: Birden çok verilebilir; D ve S toplanır, schema: { type: array, items: { type: string, format: uuid }, maxItems: 20 } } ]
+      responses:
+        '200': { description: Düğümler, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Outcome' } } } } }
+        default: { $ref: 'common.yaml#/components/responses/Problem' }
+  /students/{studentId}/exams:
+    parameters: [ { $ref: 'common.yaml#/components/parameters/StudentId' } ]
+    get:
+      operationId: listStudentReportCards
+      x-permission: analytics.report-cards.read
+      x-scope: 'KY, ÖDS: all. REH: counseled. ÖĞT: sınav anı şubesi taught olan denemeler'
+      x-req: [REQ-RPR-01, REQ-KIM-04]
+      x-errors: []
+      parameters: [ { $ref: 'common.yaml#/components/parameters/Page' }, { $ref: 'common.yaml#/components/parameters/PageSize' } ]
+      responses:
+        '200': { description: Liste, content: { application/json: { schema: { $ref: '#/components/schemas/ExamPage' } } } }
+        default: { $ref: 'common.yaml#/components/responses/Problem' }
+  /students/{studentId}/exams/{examId}/report-card:
+    parameters: [ { $ref: 'common.yaml#/components/parameters/StudentId' }, { $ref: 'common.yaml#/components/parameters/ExamId' } ]
+    get:
+      operationId: getStudentReportCard
+      x-permission: analytics.report-cards.read
+      x-scope: listStudentReportCards ile aynı; ÖĞT yalnız kendi dersi; personelde gizleme yok; denetlenir
+      x-req: [REQ-RPR-01, REQ-KIM-04, REQ-DEN-02]
+      x-errors: []
+      responses:
+        '200': { description: Karne, content: { application/json: { schema: { $ref: '#/components/schemas/ReportCard' } } } }
+        default: { $ref: 'common.yaml#/components/responses/Problem' }
+  /students/{studentId}/trend:
+    parameters: [ { $ref: 'common.yaml#/components/parameters/StudentId' } ]
+    get:
+      operationId: getStudentTrend
+      x-permission: analytics.report-cards.read
+      x-scope: listStudentReportCards ile aynı; denetlenir
+      x-req: [REQ-ANL-02, REQ-DEN-02]
+      x-errors: []
+      x-unpaged: true
+      parameters: [ { name: examType, in: query, required: true, schema: { $ref: 'common.yaml#/components/schemas/ExamType' } } ]
+      responses:
+        '200': { description: Seri, content: { application/json: { schema: { $ref: '#/components/schemas/Trend' } } } }
+        default: { $ref: 'common.yaml#/components/responses/Problem' }
+  /exams/{examId}/sections/{sectionId}/report:
+    parameters: [ { $ref: 'common.yaml#/components/parameters/ExamId' }, { $ref: 'common.yaml#/components/parameters/SectionId' } ]
+    get:
+      operationId: getSectionReport
+      x-permission: analytics.section-reports.read
+      x-scope: 'KY, ÖDS: all. REH: yalnız counseled satırları. ÖĞT: taught (yalnız kendi dersi). Denetlenir'
+      x-req: [REQ-RPR-02, REQ-ANL-04, REQ-DEN-02]
+      x-errors: []
+      parameters:
+        - { name: studentType, in: query, description: Sırayı ve n'i değiştirmez, schema: { $ref: 'common.yaml#/components/schemas/StudentType' } }
+        - { $ref: 'common.yaml#/components/parameters/Page' }
+        - { $ref: 'common.yaml#/components/parameters/PageSize' }
+      responses:
+        '200': { description: Rapor, content: { application/json: { schema: { $ref: '#/components/schemas/GroupReport' } } } }
+        default: { $ref: 'common.yaml#/components/responses/Problem' }
+  /exams/{examId}/report:
+    parameters: [ { $ref: 'common.yaml#/components/parameters/ExamId' } ]
+    get:
+      operationId: getInstitutionReport
+      x-permission: analytics.institution-reports.read
+      x-scope: all; denetlenir
+      x-req: [REQ-RPR-02, REQ-ANL-04, REQ-DEN-02]
+      x-errors: []
+      parameters:
+        - { name: studentType, in: query, schema: { $ref: 'common.yaml#/components/schemas/StudentType' } }
+        - { name: scoreType, in: query, schema: { $ref: 'common.yaml#/components/schemas/ScoreType' } }
+        - { $ref: 'common.yaml#/components/parameters/Page' }
+        - { $ref: 'common.yaml#/components/parameters/PageSize' }
+      responses:
+        '200': { description: Rapor, content: { application/json: { schema: { $ref: '#/components/schemas/GroupReport' } } } }
+        default: { $ref: 'common.yaml#/components/responses/Problem' }
+  /exams/{examId}/items:
+    parameters: [ { $ref: 'common.yaml#/components/parameters/ExamId' } ]
+    get:
+      operationId: getItemAnalysis
+      x-permission: analytics.item-analysis.read
+      x-scope: 'KY, ÖDS: all. ÖĞT: kendi dersinin soruları (tüm kurum verisi); KR-20 dönmez'
+      x-req: [REQ-ANL-08, REQ-ANL-09, REQ-ANL-10]
+      x-errors: []
+      x-unpaged: true
+      responses:
+        '200': { description: Analiz, content: { application/json: { schema: { $ref: '#/components/schemas/ItemAnalysis' } } } }
+        default: { $ref: 'common.yaml#/components/responses/Problem' }
+  /exams/{examId}/item-preview:
+    parameters: [ { $ref: 'common.yaml#/components/parameters/ExamId' } ]
+    get:
+      operationId: previewItemAnalysis
+      x-permission: analytics.computations.run
+      x-scope: Verified deneme; yalnız ÖDS; anahtar erişimi olarak denetlenir
+      x-req: [REQ-ANL-08, REQ-ANL-09, REQ-SNV-17]
+      x-errors: ['409 analytics.not-verified']
+      x-unpaged: true
+      responses:
+        '200': { description: Saklanmaz, content: { application/json: { schema: { $ref: '#/components/schemas/ItemAnalysis' } } } }
+        default: { $ref: 'common.yaml#/components/responses/Problem' }
+  /exams/{examId}/recalculate:
+    parameters: [ { $ref: 'common.yaml#/components/parameters/ExamId' } ]
+    post:
+      operationId: recalculate
+      x-permission: analytics.computations.run
+      x-scope: all
+      x-req: [REQ-ANL-11, REQ-ANL-03]
+      x-errors: ['409 analytics.not-published']
+      responses: { '202': { description: Kuyruğa alındı; güncel katsayı setleri uygulanır }, default: { $ref: 'common.yaml#/components/responses/Problem' } }
+  /coefficient-sets:
+    get:
+      operationId: listCoefficientSets
+      x-permission: analytics.reference.read
+      x-scope: all
+      x-req: [REQ-ANL-03]
+      x-errors: []
+      parameters: [ { $ref: 'common.yaml#/components/parameters/Page' }, { $ref: 'common.yaml#/components/parameters/PageSize' } ]
+      responses:
+        '200': { description: Setler, content: { application/json: { schema: { allOf: [ { $ref: 'common.yaml#/components/schemas/Paged' }, { properties: { items: { type: array, items: { $ref: '#/components/schemas/CoefficientSet' } } } } ] } } } }
+        default: { $ref: 'common.yaml#/components/responses/Problem' }
+    post:
+      operationId: createCoefficientSet
+      x-permission: analytics.reference.manage
+      x-scope: all
+      x-req: [REQ-ANL-03]
+      x-errors: []
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/CoefficientSet' } } } }
+      responses:
+        '201': { description: Bu puan türünün güncel seti olur, content: { application/json: { schema: { type: object, properties: { id: { type: string } } } } } }
+        default: { $ref: 'common.yaml#/components/responses/Problem' }
+  /target-programs/search:
+    post:
+      operationId: searchTargetPrograms
+      x-permission: analytics.reference.read
+      x-scope: all
+      x-req: [REQ-ANL-06, REQ-OGR-03]
+      x-errors: []
+      requestBody: { required: true, content: { application/json: { schema: { type: object, properties: { text: { type: string }, scoreType: { $ref: 'common.yaml#/components/schemas/ScoreType' }, page: { type: integer }, pageSize: { type: integer, maximum: 100 } } } } } }
+      responses:
+        '200': { description: Liste, content: { application/json: { schema: { allOf: [ { $ref: 'common.yaml#/components/schemas/Paged' }, { properties: { items: { type: array, items: { $ref: '#/components/schemas/TargetProgram' } } } } ] } } } }
+        default: { $ref: 'common.yaml#/components/responses/Problem' }
+  /target-programs:
+    post:
+      operationId: createTargetProgram
+      x-permission: analytics.reference.manage
+      x-scope: all
+      x-req: [REQ-ANL-06]
+      x-errors: ['409 analytics.duplicate-program']
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/TargetProgram' } } } }
+      responses:
+        '201': { description: Oluştu, content: { application/json: { schema: { $ref: 'common.yaml#/components/schemas/Created' } } } }
+        default: { $ref: 'common.yaml#/components/responses/Problem' }
+  /target-programs/{id}:
+    parameters: [ { $ref: 'common.yaml#/components/parameters/Id' } ]
+    put:
+      operationId: updateTargetProgram
+      x-permission: analytics.reference.manage
+      x-scope: all
+      x-req: [REQ-ANL-06]
+      x-errors: ['409 analytics.duplicate-program']
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/TargetProgram' } } } }
+      responses: { '204': { description: Yıl verileriyle birlikte güncellenir }, default: { $ref: 'common.yaml#/components/responses/Problem' } }
+components:
+  securitySchemes:
+    session: { $ref: 'common.yaml#/components/securitySchemes/session' }
+  schemas:
+    State: { type: string, enum: [Ready, Preparing], description: Preparing iken yalnız state ve exam dolu }
+    ExamRef:
+      type: object
+      properties: { examId: { type: string }, name: { type: string }, examType: { $ref: 'common.yaml#/components/schemas/ExamType' }, examDate: { type: string, format: date }, attendance: { $ref: 'common.yaml#/components/schemas/Attendance' }, state: { $ref: '#/components/schemas/State' } }
+    ExamPage:
+      allOf:
+        - { $ref: 'common.yaml#/components/schemas/Paged' }
+        - { properties: { items: { type: array, items: { $ref: '#/components/schemas/ExamRef' } } } }
+    Stat:
+      type: object
+      description: Gizliyse hidden=true ve diğer alanlar gönderilmez
+      required: [hidden]
+      properties: { hidden: { type: boolean }, rank: { type: integer }, n: { type: integer }, mean: { type: number }, median: { type: number }, stdDev: { type: [number, 'null'] }, smallGroupWarning: { type: boolean, description: Yalnız personel } }
+    Line:
+      allOf:
+        - { $ref: 'common.yaml#/components/schemas/Counts' }
+        - type: object
+          properties: { sectionCode: { type: string }, sectionName: { type: string }, courses: { type: array, items: { allOf: [ { $ref: 'common.yaml#/components/schemas/Counts' }, { properties: { courseId: { type: string }, courseName: { type: string } } } ] } } }
+    Outcome:
+      type: object
+      properties: { nodeId: { type: string }, parentId: { type: [string, 'null'] }, code: { type: string }, name: { type: string }, correct: { type: integer }, wrong: { type: integer }, blank: { type: integer }, questionCount: { type: integer }, successPercent: { type: [number, 'null'] }, insufficientData: { type: boolean } }
+    Score:
+      type: object
+      properties:
+        scoreType: { $ref: 'common.yaml#/components/schemas/ScoreType' }
+        value: { type: [number, 'null'], description: Arayüzde her zaman 'Tahmini' }
+        unavailableReason: { type: [string, 'null'], enum: [NoCoefficientSet, NoPairedExam, PairedExamAbsent, null] }
+        year: { type: [integer, 'null'] }
+        source: { type: [string, 'null'] }
+        scaledForCancelled: { type: boolean }
+    TargetGap:
+      type: object
+      properties: { programName: { type: string }, scoreType: { $ref: 'common.yaml#/components/schemas/ScoreType' }, targetScore: { type: [number, 'null'] }, targetYear: { type: [integer, 'null'] }, targetSource: { type: [string, 'null'] }, currentScore: { type: [number, 'null'] }, examCount: { type: integer }, gap: { type: [number, 'null'], description: <=0 ise hedef düzeyinde veya üzerinde }, yearMismatch: { type: boolean }, sectionGaps: { type: array, items: { type: object, properties: { sectionCode: { type: string }, netGap: { type: number } } } }, unavailableReason: { type: [string, 'null'], enum: [NoTargetData, NoScore, ScoreTypeMismatch, null] } }
+    ReportCard:
+      type: object
+      required: [state, exam]
+      properties:
+        state: { $ref: '#/components/schemas/State' }
+        exam: { $ref: '#/components/schemas/ExamRef' }
+        student: { type: object, properties: { studentId: { type: string }, studentNumber: { type: string }, displayName: { type: string }, sectionName: { type: string } } }
+        total: { oneOf: [ { $ref: 'common.yaml#/components/schemas/Counts' }, { type: 'null' } ], description: Girmeyen ve ÖĞT için null }
+        netChange: { type: [number, 'null'] }
+        skippedExamsBetween: { type: boolean }
+        sections: { type: array, items: { $ref: '#/components/schemas/Line' } }
+        outcomes: { type: array, items: { $ref: '#/components/schemas/Outcome' } }
+        priorityOutcomeIds: { type: array, maxItems: 5, items: { type: string } }
+        estimatedScores: { type: array, description: TYT ve alanın puan türü (K2-5); ÖĞT'de boş, items: { $ref: '#/components/schemas/Score' } }
+        targets: { type: array, description: ÖĞT'de boş, items: { $ref: '#/components/schemas/TargetGap' } }
+        rankings: { type: array, description: ÖĞT'de boş; dil alanı AYT'de boş (K2-6), items: { type: object, properties: { scoreType: { $ref: 'common.yaml#/components/schemas/ScoreType' }, section: { $ref: '#/components/schemas/Stat' }, institution: { $ref: '#/components/schemas/Stat' } } } }
+        flags: { type: object, properties: { late: { type: boolean }, correctedAt: { type: [string, 'null'], format: date-time }, cancelledQuestionCount: { type: integer }, addedAfterPublish: { type: boolean, description: 'K2-4, yalnız personel' } } }
+    Trend:
+      type: object
+      properties:
+        points: { type: array, items: { type: object, properties: { examId: { type: string }, name: { type: string }, examDate: { type: string, format: date }, total: { oneOf: [ { $ref: 'common.yaml#/components/schemas/Counts' }, { type: 'null' } ] }, change: { type: [number, 'null'] }, movingAverage3: { type: [number, 'null'] }, skippedBefore: { type: boolean }, sections: { type: array, items: { $ref: '#/components/schemas/Line' } } } } }
+        totalChange: { type: [number, 'null'] }
+    GroupReport:
+      type: object
+      properties:
+        state: { $ref: '#/components/schemas/State' }
+        exam: { $ref: '#/components/schemas/ExamRef' }
+        stats: { type: array, description: ÖĞT yalnız ders ölçüleri, items: { type: object, properties: { scoreType: { $ref: 'common.yaml#/components/schemas/ScoreType' }, measure: { type: string, enum: [Total, Section, Course, Score] }, sectionCode: { type: [string, 'null'] }, courseId: { type: [string, 'null'] }, stat: { $ref: '#/components/schemas/Stat' } } } }
+        absentCount: { type: integer }
+        students:
+          allOf:
+            - { $ref: 'common.yaml#/components/schemas/Paged' }
+            - { properties: { items: { type: array, items: { type: object, properties: { studentId: { type: string }, studentNumber: { type: string }, displayName: { type: string }, attendance: { $ref: 'common.yaml#/components/schemas/Attendance' }, scoreType: { $ref: 'common.yaml#/components/schemas/ScoreType' }, total: { oneOf: [ { $ref: 'common.yaml#/components/schemas/Counts' }, { type: 'null' } ] }, sections: { type: array, items: { $ref: '#/components/schemas/Line' } }, estimatedScore: { type: [number, 'null'] }, rank: { type: [integer, 'null'] }, rankOf: { type: [integer, 'null'] } } } } } }
+    ItemAnalysis:
+      type: object
+      properties:
+        state: { $ref: '#/components/schemas/State' }
+        items:
+          type: array
+          items:
+            type: object
+            properties:
+              questionId: { type: string }
+              sectionCode: { type: string }
+              courseId: { type: string }
+              questionNo: { type: integer }
+              correctOption: { type: string }
+              n: { type: integer }
+              difficulty: { type: [number, 'null'] }
+              difficultyLabel: { type: [string, 'null'] }
+              discrimination: { type: [number, 'null'] }
+              upperLowerIndex: { type: [number, 'null'] }
+              discriminationLabel: { type: [string, 'null'] }
+              options: { type: array, items: { type: object, properties: { option: { type: string, description: 'A-E, Blank, Multiple' }, count: { type: integer }, ratio: { type: number }, upperRatio: { type: [number, 'null'] }, lowerRatio: { type: [number, 'null'] }, warnings: { type: array, items: { type: string, enum: [NonFunctional, CheckKey, AttractsUpper] } } } } }
+              lowData: { type: boolean }
+        reliability: { type: array, items: { type: object, properties: { sectionCode: { type: string }, questionCount: { type: integer }, n: { type: integer }, kr20: { type: [number, 'null'] }, lowData: { type: boolean }, negative: { type: boolean } } } }
+    CoefficientSet:
+      type: object
+      required: [scoreType, year, source, baseScore, coefficients]
+      properties:
+        id: { type: string, readOnly: true }
+        scoreType: { $ref: 'common.yaml#/components/schemas/ScoreType' }
+        year: { type: integer }
+        source: { type: string, minLength: 1, maxLength: 300 }
+        baseScore: { type: number }
+        minScore: { type: [number, 'null'] }
+        maxScore: { type: [number, 'null'] }
+        isCurrent: { type: boolean, readOnly: true }
+        coefficients: { type: array, minItems: 1, items: { type: object, required: [examType, sectionCode, value], properties: { examType: { $ref: 'common.yaml#/components/schemas/ExamType' }, sectionCode: { type: string }, courseId: { type: [string, 'null'] }, value: { type: number } } } }
+    TargetProgram:
+      type: object
+      required: [name, university, scoreType, years, isActive]
+      properties:
+        id: { type: string, readOnly: true }
+        name: { type: string, maxLength: 200 }
+        university: { type: string, maxLength: 200 }
+        scoreType: { $ref: 'common.yaml#/components/schemas/ScoreType' }
+        isActive: { type: boolean }
+        years: { type: array, items: { type: object, required: [year, source, targetScore], properties: { year: { type: integer }, source: { type: string }, targetScore: { type: number }, sectionTargets: { type: array, items: { type: object, properties: { sectionCode: { type: string }, net: { type: number } } } } } } }
+        version: { $ref: 'common.yaml#/components/schemas/Version' }

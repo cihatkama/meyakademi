@@ -1,0 +1,62 @@
+openapi: 3.1.0
+info: { title: Raporlama, version: '1' }
+servers: [ { url: /api/v1/reporting } ]
+security: [ { session: [] } ]
+# Veri Analytics IReportQueries'ten gelir; kapsam ve gizleme ekranla aynıdır (REQ-RPR-04).
+# Dosyada kullanıcı ve tarih ibaresi bulunur, formül kaçışlanır (REQ-RPR-05), sunucuda saklanmaz.
+paths:
+  /me/exams/{examId}/report-card:
+    parameters: [ { $ref: 'common.yaml#/components/parameters/ExamId' }, { $ref: '#/components/parameters/Format' } ]
+    get:
+      operationId: exportMyReportCard
+      x-permission: reporting.report-cards.export-own
+      x-scope: own; denetlenir
+      x-req: [REQ-RPR-01, REQ-RPR-03, REQ-RPR-04, REQ-RPR-05, REQ-DEN-02]
+      x-errors: ['409 reporting.not-ready']
+      responses:
+        '200': { $ref: '#/components/responses/File' }
+        default: { $ref: 'common.yaml#/components/responses/Problem' }
+  /students/{studentId}/exams/{examId}/report-card:
+    parameters: [ { $ref: 'common.yaml#/components/parameters/StudentId' }, { $ref: 'common.yaml#/components/parameters/ExamId' }, { $ref: '#/components/parameters/Format' } ]
+    get:
+      operationId: exportStudentReportCard
+      x-permission: reporting.report-cards.export
+      x-scope: analytics getStudentReportCard ile aynı; denetlenir
+      x-req: [REQ-RPR-03, REQ-RPR-04, REQ-RPR-05, REQ-DEN-02]
+      x-errors: ['409 reporting.not-ready']
+      responses:
+        '200': { $ref: '#/components/responses/File' }
+        default: { $ref: 'common.yaml#/components/responses/Problem' }
+  /exams/{examId}/sections/{sectionId}/report:
+    parameters: [ { $ref: 'common.yaml#/components/parameters/ExamId' }, { $ref: 'common.yaml#/components/parameters/SectionId' }, { $ref: '#/components/parameters/Format' } ]
+    get:
+      operationId: exportSectionReport
+      x-permission: reporting.section-reports.export
+      x-scope: analytics getSectionReport ile aynı; denetlenir
+      x-req: [REQ-RPR-02, REQ-RPR-03, REQ-RPR-04, REQ-RPR-05, REQ-DEN-02]
+      x-errors: ['409 reporting.not-ready']
+      responses:
+        '200': { $ref: '#/components/responses/File' }
+        default: { $ref: 'common.yaml#/components/responses/Problem' }
+  /exams/{examId}/report:
+    parameters: [ { $ref: 'common.yaml#/components/parameters/ExamId' }, { $ref: '#/components/parameters/Format' } ]
+    get:
+      operationId: exportInstitutionReport
+      x-permission: reporting.institution-reports.export
+      x-scope: all; denetlenir
+      x-req: [REQ-RPR-02, REQ-RPR-03, REQ-RPR-05, REQ-DEN-02]
+      x-errors: ['409 reporting.not-ready']
+      responses:
+        '200': { $ref: '#/components/responses/File' }
+        default: { $ref: 'common.yaml#/components/responses/Problem' }
+components:
+  securitySchemes:
+    session: { $ref: 'common.yaml#/components/securitySchemes/session' }
+  parameters:
+    Format: { name: format, in: query, required: true, schema: { type: string, enum: [pdf, xlsx] } }
+  responses:
+    File:
+      description: Dosya (Content-Disposition; dosya adında kişisel veri yok)
+      content:
+        application/pdf: { schema: { type: string, format: binary } }
+        application/vnd.openxmlformats-officedocument.spreadsheetml.sheet: { schema: { type: string, format: binary } }

@@ -1,0 +1,244 @@
+openapi: 3.1.0
+info: { title: Kimlik ve Yetki, version: '1' }
+servers: [ { url: /api/v1/identity } ]
+security: [ { session: [] } ]
+paths:
+  /auth/antiforgery:
+    get:
+      operationId: getAntiforgeryToken
+      security: []
+      x-permission: anonymous
+      x-scope: all
+      x-req: [REQ-KIM-01]
+      x-errors: []
+      responses:
+        '200': { description: Belirteç, content: { application/json: { schema: { type: object, required: [token], properties: { token: { type: string } } } } } }
+  /auth/login:
+    post:
+      operationId: login
+      security: []
+      x-permission: anonymous
+      x-scope: all
+      x-req: [REQ-KIM-01, REQ-KIM-06, REQ-KIM-08, REQ-KIM-09, REQ-DEN-03]
+      x-errors: ['401 identity.invalid-credentials (pasif hesap ve süresi dolmuş geçici parola dahil)', '429 identity.too-many-attempts (Retry-After)']
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [userName, password], properties: { userName: { type: string, maxLength: 50 }, password: { type: string, maxLength: 128 } } } } } }
+      responses:
+        '200': { description: Sonraki adım, content: { application/json: { schema: { $ref: '#/components/schemas/LoginStep' } } } }
+        default: { $ref: 'common.yaml#/components/responses/Problem' }
+  /auth/totp:
+    post:
+      operationId: verifyTotp
+      security: []
+      x-permission: anonymous
+      x-scope: parola adımını geçmiş ara çerez
+      x-req: [REQ-KIM-09]
+      x-errors: ['401 identity.invalid-code', '401 identity.login-expired', '429 identity.too-many-attempts']
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/Code' } } } }
+      responses:
+        '200': { description: Sonraki adım, content: { application/json: { schema: { $ref: '#/components/schemas/LoginStep' } } } }
+        default: { $ref: 'common.yaml#/components/responses/Problem' }
+  /auth/recovery-code:
+    post:
+      operationId: useRecoveryCode
+      security: []
+      x-permission: anonymous
+      x-scope: parola adımını geçmiş ara çerez
+      x-req: [REQ-KIM-09]
+      x-errors: ['401 identity.invalid-code', '429 identity.too-many-attempts']
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/Code' } } } }
+      responses:
+        '200': { description: Sonraki adım, content: { application/json: { schema: { $ref: '#/components/schemas/LoginStep' } } } }
+        default: { $ref: 'common.yaml#/components/responses/Problem' }
+  /auth/totp-setup:
+    get:
+      operationId: getTotpSetup
+      x-permission: authenticated
+      x-scope: own user (kurulumu olmayan personel)
+      x-req: [REQ-KIM-09]
+      x-errors: ['409 identity.totp-already-configured']
+      responses:
+        '200': { description: Anahtar, content: { application/json: { schema: { type: object, properties: { sharedKey: { type: string }, otpauthUri: { type: string } } } } } }
+        default: { $ref: 'common.yaml#/components/responses/Problem' }
+    post:
+      operationId: confirmTotpSetup
+      x-permission: authenticated
+      x-scope: own user
+      x-req: [REQ-KIM-09]
+      x-errors: ['400 identity.invalid-code']
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/Code' } } } }
+      responses:
+        '204': { description: Kuruldu; oturum tam yetkiye yükselir }
+        default: { $ref: 'common.yaml#/components/responses/Problem' }
+  /auth/change-password:
+    post:
+      operationId: changePassword
+      x-permission: authenticated
+      x-scope: own user
+      x-req: [REQ-KIM-08, REQ-KIM-10]
+      x-errors: ['400 identity.wrong-password', '400 identity.password-policy', '400 identity.password-breached']
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [currentPassword, newPassword], properties: { currentPassword: { type: string }, newPassword: { type: string, maxLength: 128 } } } } } }
+      responses:
+        '200': { description: Sonraki adım, content: { application/json: { schema: { $ref: '#/components/schemas/LoginStep' } } } }
+        default: { $ref: 'common.yaml#/components/responses/Problem' }
+  /auth/logout:
+    post:
+      operationId: logout
+      x-permission: authenticated
+      x-scope: own session
+      x-req: [REQ-KIM-07]
+      x-errors: []
+      responses: { '204': { description: Oturum silindi } }
+  /me:
+    get:
+      operationId: getMe
+      x-permission: authenticated
+      x-scope: own user
+      x-req: [REQ-KIM-02, REQ-GNL-01]
+      x-errors: []
+      responses:
+        '200':
+          description: Oturum
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [userId, userName, roles, permissions, modules, restriction]
+                properties:
+                  userId: { $ref: 'common.yaml#/components/schemas/Uuid' }
+                  userName: { type: string }
+                  displayName: { type: [string, 'null'], description: Öğrencide null (ad students/me'den) }
+                  roles: { type: array, items: { $ref: 'common.yaml#/components/schemas/Role' } }
+                  permissions: { type: array, items: { type: string } }
+                  modules: { type: array, items: { type: string }, description: Açık modül adları }
+                  restriction: { type: [string, 'null'], enum: [PasswordChangeRequired, MfaSetupRequired, null] }
+                  idleTimeoutMinutes: { type: integer }
+        default: { $ref: 'common.yaml#/components/responses/Problem' }
+  /staff:
+    get:
+      operationId: listStaff
+      x-permission: identity.staff.read
+      x-scope: all (yalnız personel; ad ve rol)
+      x-req: [REQ-AKD-06, REQ-AKD-07, REQ-DEN-05, REQ-SNV-13]
+      x-errors: []
+      parameters:
+        - { name: role, in: query, schema: { $ref: 'common.yaml#/components/schemas/Role' } }
+        - { $ref: 'common.yaml#/components/parameters/Page' }
+        - { $ref: 'common.yaml#/components/parameters/PageSize' }
+      responses:
+        '200': { description: Liste, content: { application/json: { schema: { allOf: [ { $ref: 'common.yaml#/components/schemas/Paged' }, { properties: { items: { type: array, items: { $ref: 'common.yaml#/components/schemas/PersonRef' } } } } ] } } } }
+        default: { $ref: 'common.yaml#/components/responses/Problem' }
+  /users/search:
+    post:
+      operationId: searchUsers
+      x-permission: identity.users.manage
+      x-scope: all
+      x-req: [REQ-KIM-05]
+      x-errors: []
+      requestBody: { required: true, content: { application/json: { schema: { type: object, properties: { text: { type: string }, role: { $ref: 'common.yaml#/components/schemas/Role' }, isActive: { type: boolean }, page: { type: integer }, pageSize: { type: integer, maximum: 100 } } } } } }
+      responses:
+        '200': { description: Liste, content: { application/json: { schema: { allOf: [ { $ref: 'common.yaml#/components/schemas/Paged' }, { properties: { items: { type: array, items: { $ref: '#/components/schemas/User' } } } } ] } } } }
+        default: { $ref: 'common.yaml#/components/responses/Problem' }
+  /users:
+    post:
+      operationId: createStaffUser
+      x-permission: identity.users.manage
+      x-scope: all (yalnız personel; öğrenci hesabı students/accounts)
+      x-req: [REQ-KIM-02, REQ-KIM-05, REQ-KIM-08]
+      x-errors: ['409 identity.username-taken', '400 identity.role-conflict', '400 identity.student-role-not-allowed']
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [userName, firstName, lastName, roles], properties: { userName: { type: string, maxLength: 50 }, firstName: { type: string, maxLength: 100 }, lastName: { type: string, maxLength: 100 }, roles: { type: array, minItems: 1, items: { $ref: 'common.yaml#/components/schemas/Role' } } } } } } }
+      responses:
+        '201': { description: Geçici parola yalnız bu yanıtta görünür, content: { application/json: { schema: { allOf: [ { $ref: 'common.yaml#/components/schemas/Created' }, { properties: { temporaryPassword: { type: string } } } ] } } } }
+        default: { $ref: 'common.yaml#/components/responses/Problem' }
+  /users/{id}:
+    parameters: [ { $ref: 'common.yaml#/components/parameters/Id' } ]
+    get:
+      operationId: getUser
+      x-permission: identity.users.manage
+      x-scope: all
+      x-req: [REQ-KIM-05]
+      x-errors: []
+      responses:
+        '200': { description: Hesap, content: { application/json: { schema: { $ref: '#/components/schemas/User' } } } }
+        default: { $ref: 'common.yaml#/components/responses/Problem' }
+    put:
+      operationId: updateStaffUser
+      x-permission: identity.users.manage
+      x-scope: yalnız personel hesabı
+      x-req: [REQ-KIM-02, REQ-KIM-05, REQ-KIM-07]
+      x-errors: ['400 identity.role-conflict', '400 identity.student-role-not-allowed', '409 identity.last-administrator']
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [firstName, lastName, roles, version], properties: { firstName: { type: string }, lastName: { type: string }, roles: { type: array, minItems: 1, items: { $ref: 'common.yaml#/components/schemas/Role' } }, version: { $ref: 'common.yaml#/components/schemas/Version' } } } } } }
+      responses:
+        '204': { description: Rol değiştiyse oturumlar silinir }
+        default: { $ref: 'common.yaml#/components/responses/Problem' }
+  /users/{id}/deactivate:
+    parameters: [ { $ref: 'common.yaml#/components/parameters/Id' } ]
+    post:
+      operationId: deactivateUser
+      x-permission: identity.users.manage
+      x-scope: all
+      x-req: [REQ-KIM-05, REQ-KIM-07]
+      x-errors: ['409 identity.last-administrator']
+      responses: { '204': { description: Pasif; oturumlar silinir }, default: { $ref: 'common.yaml#/components/responses/Problem' } }
+  /users/{id}/activate:
+    parameters: [ { $ref: 'common.yaml#/components/parameters/Id' } ]
+    post:
+      operationId: activateUser
+      x-permission: identity.users.manage
+      x-scope: all
+      x-req: [REQ-KIM-05]
+      x-errors: ['409 identity.student-left']
+      responses: { '204': { description: Etkin }, default: { $ref: 'common.yaml#/components/responses/Problem' } }
+  /users/{id}/reset-password:
+    parameters: [ { $ref: 'common.yaml#/components/parameters/Id' } ]
+    post:
+      operationId: resetPassword
+      x-permission: identity.users.manage
+      x-scope: all
+      x-req: [REQ-KIM-08]
+      x-errors: []
+      responses:
+        '200': { description: Geçici parola (bir kez), content: { application/json: { schema: { type: object, properties: { temporaryPassword: { type: string } } } } } }
+        default: { $ref: 'common.yaml#/components/responses/Problem' }
+  /users/{id}/reset-totp:
+    parameters: [ { $ref: 'common.yaml#/components/parameters/Id' } ]
+    post:
+      operationId: resetTotp
+      x-permission: identity.users.manage
+      x-scope: yalnız personel hesabı
+      x-req: [REQ-KIM-09]
+      x-errors: []
+      responses: { '204': { description: Sıfırlandı; oturumlar silinir }, default: { $ref: 'common.yaml#/components/responses/Problem' } }
+  /users/{id}/recovery-codes:
+    parameters: [ { $ref: 'common.yaml#/components/parameters/Id' } ]
+    post:
+      operationId: generateRecoveryCodes
+      x-permission: identity.users.manage
+      x-scope: yalnız TOTP kurulu personel
+      x-req: [REQ-KIM-09]
+      x-errors: ['409 identity.totp-not-configured']
+      responses:
+        '200': { description: Kodlar (bir kez); eskiler geçersiz, content: { application/json: { schema: { type: object, properties: { codes: { type: array, items: { type: string } } } } } } }
+        default: { $ref: 'common.yaml#/components/responses/Problem' }
+components:
+  securitySchemes:
+    session: { $ref: 'common.yaml#/components/securitySchemes/session' }
+  schemas:
+    Code: { type: object, required: [code], properties: { code: { type: string, maxLength: 20 } } }
+    LoginStep:
+      type: object
+      required: [next]
+      properties:
+        next: { type: string, enum: [Done, Totp, PasswordChange, TotpSetup] }
+    User:
+      type: object
+      required: [id, userName, roles, isActive, version]
+      properties:
+        id: { $ref: 'common.yaml#/components/schemas/Uuid' }
+        userName: { type: string }
+        firstName: { type: [string, 'null'], description: Öğrenci hesabında null }
+        lastName: { type: [string, 'null'] }
+        roles: { type: array, items: { $ref: 'common.yaml#/components/schemas/Role' } }
+        isActive: { type: boolean }
+        totpConfigured: { type: boolean }
+        mustChangePassword: { type: boolean }
+        version: { $ref: 'common.yaml#/components/schemas/Version' }

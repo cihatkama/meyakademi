@@ -1,0 +1,600 @@
+openapi: 3.1.0
+info: { title: Sınav ve Not, version: '1' }
+servers: [ { url: /api/v1/assessment } ]
+security: [ { session: [] } ]
+paths:
+  /blueprints:
+    get:
+      operationId: listBlueprints
+      x-permission: assessment.blueprints.read
+      x-scope: all
+      x-req: [REQ-SNV-01]
+      x-errors: []
+      x-unpaged: true
+      parameters: [ { name: examType, in: query, schema: { $ref: 'common.yaml#/components/schemas/ExamType' } } ]
+      responses:
+        '200': { description: Yapılar, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Blueprint' } } } } }
+        default: { $ref: 'common.yaml#/components/responses/Problem' }
+    post:
+      operationId: createBlueprint
+      x-permission: assessment.blueprints.manage
+      x-scope: all
+      x-req: [REQ-SNV-01]
+      x-errors: ['400 assessment.invalid-score-type-mapping']
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/BlueprintInput' } } } }
+      responses:
+        '201': { description: Yeni sürüm, content: { application/json: { schema: { $ref: 'common.yaml#/components/schemas/Created' } } } }
+        default: { $ref: 'common.yaml#/components/responses/Problem' }
+  /blueprints/{id}:
+    parameters: [ { $ref: 'common.yaml#/components/parameters/Id' } ]
+    put:
+      operationId: updateBlueprint
+      x-permission: assessment.blueprints.manage
+      x-scope: all
+      x-req: [REQ-SNV-01]
+      x-errors: ['409 assessment.blueprint-in-use (isActive dışındaki değişiklik)']
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/BlueprintInput' } } } }
+      responses: { '204': { description: Güncellendi }, default: { $ref: 'common.yaml#/components/responses/Problem' } }
+  /exams:
+    get:
+      operationId: listExams
+      x-permission: assessment.exams.read
+      x-scope: 'KY, ÖDS: all. REH, ÖĞT: published. ÖĞR: published ve katılım kaydı olan (own)'
+      x-req: [REQ-SNV-02, REQ-SNV-12]
+      x-errors: []
+      parameters:
+        - { name: examType, in: query, schema: { $ref: 'common.yaml#/components/schemas/ExamType' } }
+        - { name: academicYearId, in: query, schema: { type: string, format: uuid } }
+        - { $ref: 'common.yaml#/components/parameters/Page' }
+        - { $ref: 'common.yaml#/components/parameters/PageSize' }
+      responses:
+        '200': { description: Tarihe göre yeniden eskiye, content: { application/json: { schema: { allOf: [ { $ref: 'common.yaml#/components/schemas/Paged' }, { properties: { items: { type: array, items: { $ref: '#/components/schemas/Exam' } } } } ] } } } }
+        default: { $ref: 'common.yaml#/components/responses/Problem' }
+    post:
+      operationId: createExam
+      x-permission: assessment.exams.manage
+      x-scope: all
+      x-req: [REQ-SNV-02, REQ-OGR-09]
+      x-errors: ['400 assessment.blueprint-not-found', '400 assessment.invalid-paired-exam']
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/ExamInput' } } } }
+      responses:
+        '201': { description: Taslak (eksik alan olabilir), content: { application/json: { schema: { $ref: 'common.yaml#/components/schemas/Created' } } } }
+        default: { $ref: 'common.yaml#/components/responses/Problem' }
+  /exams/{examId}:
+    parameters: [ { $ref: 'common.yaml#/components/parameters/ExamId' } ]
+    get:
+      operationId: getExam
+      x-permission: assessment.exams.read
+      x-scope: listExams ile aynı
+      x-req: [REQ-SNV-02]
+      x-errors: []
+      responses:
+        '200': { description: Deneme ve yapısı, content: { application/json: { schema: { allOf: [ { $ref: '#/components/schemas/Exam' }, { properties: { blueprint: { $ref: '#/components/schemas/Blueprint' } } } ] } } } }
+        default: { $ref: 'common.yaml#/components/responses/Problem' }
+    put:
+      operationId: updateExam
+      x-permission: assessment.exams.manage
+      x-scope: all
+      x-req: [REQ-SNV-02]
+      x-errors: ['409 assessment.exam-locked (sonuç varken tür, yapı, kitapçık; yayından sonra tarih)', '400 assessment.invalid-paired-exam']
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/ExamInput' } } } }
+      responses: { '204': { description: Güncellendi }, default: { $ref: 'common.yaml#/components/responses/Problem' } }
+  /exams/{examId}/answer-key-release:
+    parameters: [ { $ref: 'common.yaml#/components/parameters/ExamId' } ]
+    put:
+      operationId: setAnswerKeyReleaseDate
+      x-permission: assessment.answer-keys.manage
+      x-scope: all
+      x-req: [REQ-SNV-17]
+      x-errors: ['400 assessment.release-before-publish (yayından önceyken tarih sınav tarihinden önce olamaz; yayında tekrar denetlenir)']
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [releaseDate, version], properties: { releaseDate: { type: [string, 'null'], format: date }, version: { $ref: 'common.yaml#/components/schemas/Version' } } } } } }
+      responses: { '204': { description: Kaydedildi }, default: { $ref: 'common.yaml#/components/responses/Problem' } }
+  /answer-key-template:
+    get:
+      operationId: getAnswerKeyTemplate
+      x-permission: assessment.answer-keys.manage
+      x-scope: anahtar içermez
+      x-req: [REQ-SNV-03]
+      x-errors: []
+      parameters: [ { name: examId, in: query, required: true, schema: { type: string, format: uuid } } ]
+      responses:
+        '200': { description: 'Sütunlar: Test, her kitapçık için sıra, Cevap, Ders kodu, Kazanım kodları (noktalı virgülle)', content: { application/vnd.openxmlformats-officedocument.spreadsheetml.sheet: { schema: { type: string, format: binary } } } }
+        default: { $ref: 'common.yaml#/components/responses/Problem' }
+  /exams/{examId}/answer-key/draft:
+    parameters: [ { $ref: 'common.yaml#/components/parameters/ExamId' } ]
+    get:
+      operationId: getAnswerKeyDraft
+      x-permission: assessment.answer-keys.manage
+      x-scope: all; denetlenir
+      x-req: [REQ-SNV-03, REQ-DEN-07]
+      x-errors: []
+      x-unpaged: true
+      responses:
+        '200': { description: Taslak (yoksa rows boş), content: { application/json: { schema: { $ref: '#/components/schemas/KeyDraft' } } } }
+        default: { $ref: 'common.yaml#/components/responses/Problem' }
+    post:
+      operationId: uploadAnswerKey
+      x-permission: assessment.answer-keys.manage
+      x-scope: all; denetlenir
+      x-req: [REQ-SNV-03, REQ-SNV-04, REQ-SNV-17, REQ-DEN-07]
+      x-errors: ['400 assessment.unreadable-file', '400 assessment.missing-column (mevcut taslak değişmez)', '409 assessment.results-published', '413 assessment.file-too-large', '415 assessment.unsupported-file']
+      requestBody: { required: true, content: { multipart/form-data: { schema: { type: object, required: [file], properties: { file: { type: string, format: binary } } } } } }
+      responses:
+        '200': { description: Satır hatalarıyla yeni taslak; dosya saklanmaz, content: { application/json: { schema: { $ref: '#/components/schemas/KeyDraft' } } } }
+        default: { $ref: 'common.yaml#/components/responses/Problem' }
+    put:
+      operationId: saveAnswerKeyDraft
+      x-permission: assessment.answer-keys.manage
+      x-scope: all; denetlenir
+      x-req: [REQ-SNV-03, REQ-DEN-07]
+      x-errors: ['409 assessment.results-published']
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/KeyDraft' } } } }
+      responses:
+        '200': { description: Yeniden doğrulanmış taslak, content: { application/json: { schema: { $ref: '#/components/schemas/KeyDraft' } } } }
+        default: { $ref: 'common.yaml#/components/responses/Problem' }
+  /exams/{examId}/answer-key:
+    parameters: [ { $ref: 'common.yaml#/components/parameters/ExamId' } ]
+    put:
+      operationId: commitAnswerKey
+      x-permission: assessment.answer-keys.manage
+      x-scope: all; denetlenir
+      x-req: [REQ-SNV-03, REQ-SNV-04, REQ-AKD-05, REQ-DEN-07]
+      x-errors: ['409 assessment.draft-has-errors', '409 assessment.results-published (düzeltme akışı kullanılır)']
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [draftVersion], properties: { draftVersion: { $ref: 'common.yaml#/components/schemas/Version' } } } } } }
+      responses: { '204': { description: Kaydedildi; sonuç varsa yeniden hesaplanır ve durum Uploaded }, default: { $ref: 'common.yaml#/components/responses/Problem' } }
+    get:
+      operationId: getAnswerKey
+      x-permission: assessment.answer-keys.read
+      x-scope: 'ÖDS: her durumda. KY, REH, ÖĞT: published (ÖĞT yalnız kendi dersinin soruları). ÖĞR: published, releaseDate <= bugün ve katılmış. Her erişim denetlenir'
+      x-req: [REQ-SNV-17, REQ-DEN-07]
+      x-errors: []
+      x-unpaged: true
+      responses:
+        '200': { description: Sorular, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Question' } } } } }
+        default: { $ref: 'common.yaml#/components/responses/Problem' }
+  /scan-formats:
+    get:
+      operationId: listScanFormats
+      x-permission: assessment.imports.read
+      x-scope: all
+      x-req: [REQ-SNV-05]
+      x-errors: []
+      x-unpaged: true
+      responses:
+        '200': { description: Tanımlar, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/ScanFormat' } } } } }
+        default: { $ref: 'common.yaml#/components/responses/Problem' }
+    post:
+      operationId: createScanFormat
+      x-permission: assessment.imports.manage
+      x-scope: all
+      x-req: [REQ-SNV-05]
+      x-errors: ['400 assessment.overlapping-fields', '400 assessment.missing-field']
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/ScanFormat' } } } }
+      responses:
+        '201': { description: Oluştu, content: { application/json: { schema: { $ref: 'common.yaml#/components/schemas/Created' } } } }
+        default: { $ref: 'common.yaml#/components/responses/Problem' }
+  /scan-formats/{id}:
+    parameters: [ { $ref: 'common.yaml#/components/parameters/Id' } ]
+    put:
+      operationId: updateScanFormat
+      x-permission: assessment.imports.manage
+      x-scope: all
+      x-req: [REQ-SNV-05]
+      x-errors: ['400 assessment.overlapping-fields', '400 assessment.missing-field']
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/ScanFormat' } } } }
+      responses: { '204': { description: Güncellendi }, default: { $ref: 'common.yaml#/components/responses/Problem' } }
+  /exams/{examId}/scan-imports:
+    parameters: [ { $ref: 'common.yaml#/components/parameters/ExamId' } ]
+    post:
+      operationId: previewScanImport
+      x-permission: assessment.imports.manage
+      x-scope: all
+      x-req: [REQ-SNV-05, REQ-SNV-07, REQ-SNV-16]
+      x-errors: ['409 assessment.answer-key-missing', '400 assessment.format-mismatch (kayıt oluşmaz)', '413 assessment.file-too-large', '415 assessment.unsupported-file']
+      requestBody: { required: true, content: { multipart/form-data: { schema: { type: object, required: [file, formatId], properties: { file: { type: string, format: binary }, formatId: { type: string, format: uuid } } } } } }
+      responses:
+        '201': { description: Önizleme (yayından sonra yalnız LateForm düzeltmesiyle uygulanır), content: { application/json: { schema: { $ref: '#/components/schemas/ScanPreview' } } } }
+        default: { $ref: 'common.yaml#/components/responses/Problem' }
+  /scan-imports/{id}/apply:
+    parameters: [ { $ref: 'common.yaml#/components/parameters/Id' } ]
+    post:
+      operationId: applyScanImport
+      x-permission: assessment.imports.manage
+      x-scope: all
+      x-req: [REQ-SNV-05, REQ-SNV-07, REQ-SNV-09]
+      x-errors: ['409 assessment.import-already-applied', '409 assessment.results-published']
+      requestBody: { required: true, content: { application/json: { schema: { type: object, properties: { overwriteManual: { type: boolean, default: false } } } } } }
+      responses: { '204': { description: Durum Uploaded }, default: { $ref: 'common.yaml#/components/responses/Problem' } }
+  /exams/{examId}/scan-rows:
+    parameters: [ { $ref: 'common.yaml#/components/parameters/ExamId' } ]
+    get:
+      operationId: listScanRows
+      x-permission: assessment.imports.read
+      x-scope: all; denetlenir
+      x-req: [REQ-SNV-06, REQ-DEN-02]
+      x-errors: []
+      parameters:
+        - { name: filter, in: query, schema: { type: string, enum: [All, Unmatched, BookletMissing, Duplicate, InvalidFormat, Warning, Excluded] } }
+        - { $ref: 'common.yaml#/components/parameters/Page' }
+        - { $ref: 'common.yaml#/components/parameters/PageSize' }
+      responses:
+        '200': { description: Sayaçlar ve satırlar, content: { application/json: { schema: { type: object, properties: { summary: { $ref: '#/components/schemas/ScanSummary' }, rows: { allOf: [ { $ref: 'common.yaml#/components/schemas/Paged' }, { properties: { items: { type: array, items: { $ref: '#/components/schemas/ScanRow' } } } } ] } } } } } }
+        default: { $ref: 'common.yaml#/components/responses/Problem' }
+  /scan-rows/{id}:
+    parameters: [ { $ref: 'common.yaml#/components/parameters/Id' } ]
+    put:
+      operationId: resolveScanRow
+      x-permission: assessment.imports.manage
+      x-scope: all
+      x-req: [REQ-SNV-06, REQ-SNV-08, REQ-SNV-13]
+      x-errors: ['409 assessment.duplicate-student', '409 assessment.results-published', '400 assessment.unknown-student', '400 assessment.unknown-booklet']
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [reason, version], properties: { studentId: { type: string, format: uuid }, bookletCode: { type: string }, reason: { type: string, minLength: 1, maxLength: 500 }, version: { $ref: 'common.yaml#/components/schemas/Version' } } } } } }
+      responses: { '204': { description: Verified ise Uploaded olur }, default: { $ref: 'common.yaml#/components/responses/Problem' } }
+  /scan-rows/{id}/exclude:
+    parameters: [ { $ref: 'common.yaml#/components/parameters/Id' } ]
+    post:
+      operationId: excludeScanRow
+      x-permission: assessment.imports.manage
+      x-scope: all
+      x-req: [REQ-SNV-06]
+      x-errors: ['409 assessment.results-published']
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [reason, version], properties: { reason: { type: string, minLength: 1, maxLength: 500 }, version: { $ref: 'common.yaml#/components/schemas/Version' } } } } } }
+      responses: { '204': { description: Hariç tutuldu }, default: { $ref: 'common.yaml#/components/responses/Problem' } }
+  /scan-rows/{id}/restore:
+    parameters: [ { $ref: 'common.yaml#/components/parameters/Id' } ]
+    post:
+      operationId: restoreScanRow
+      x-permission: assessment.imports.manage
+      x-scope: all
+      x-req: [REQ-SNV-06]
+      x-errors: ['409 assessment.results-published']
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [version], properties: { version: { $ref: 'common.yaml#/components/schemas/Version' } } } } } }
+      responses: { '204': { description: Çözülecekler listesine döner }, default: { $ref: 'common.yaml#/components/responses/Problem' } }
+  /exams/{examId}/participants:
+    parameters: [ { $ref: 'common.yaml#/components/parameters/ExamId' } ]
+    get:
+      operationId: listParticipants
+      x-permission: assessment.imports.read
+      x-scope: all; denetlenir
+      x-req: [REQ-SNV-10, REQ-SNV-18, REQ-DEN-02]
+      x-errors: ['409 assessment.exam-date-missing']
+      parameters:
+        - { name: attendance, in: query, schema: { $ref: 'common.yaml#/components/schemas/Attendance' } }
+        - { $ref: 'common.yaml#/components/parameters/Page' }
+        - { $ref: 'common.yaml#/components/parameters/PageSize' }
+      responses:
+        '200': { description: Beklenen ve katılan, content: { application/json: { schema: { allOf: [ { $ref: 'common.yaml#/components/schemas/Paged' }, { properties: { items: { type: array, items: { type: object, properties: { studentId: { type: string }, studentNumber: { type: string }, displayName: { type: string }, attendance: { $ref: 'common.yaml#/components/schemas/Attendance' }, version: { type: [string, 'null'], description: Kayıt yoksa null } } } } } } ] } } } }
+        default: { $ref: 'common.yaml#/components/responses/Problem' }
+  /exams/{examId}/participants/{studentId}:
+    parameters: [ { $ref: 'common.yaml#/components/parameters/ExamId' }, { $ref: 'common.yaml#/components/parameters/StudentId' } ]
+    put:
+      operationId: setLate
+      x-permission: assessment.imports.manage
+      x-scope: all
+      x-req: [REQ-SNV-11]
+      x-errors: ['409 assessment.results-published', '409 assessment.no-answer-form (girmeyen geç işaretlenemez)']
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [late, version], properties: { late: { type: boolean }, version: { $ref: 'common.yaml#/components/schemas/Version' } } } } } }
+      responses: { '204': { description: Kaydedildi }, default: { $ref: 'common.yaml#/components/responses/Problem' } }
+  /exams/{examId}/verify:
+    parameters: [ { $ref: 'common.yaml#/components/parameters/ExamId' } ]
+    post:
+      operationId: completeVerification
+      x-permission: assessment.imports.manage
+      x-scope: all
+      x-req: [REQ-SNV-06, REQ-SNV-12]
+      x-errors: ['409 assessment.invalid-state', '409 assessment.open-issues', '409 assessment.exam-date-missing']
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/VersionBody' } } } }
+      responses: { '204': { description: Verified }, default: { $ref: 'common.yaml#/components/responses/Problem' } }
+  /exams/{examId}/publish-summary:
+    parameters: [ { $ref: 'common.yaml#/components/parameters/ExamId' } ]
+    get:
+      operationId: getPublishSummary
+      x-permission: assessment.results.publish
+      x-scope: all
+      x-req: [REQ-SNV-12]
+      x-errors: ['409 assessment.invalid-state']
+      responses:
+        '200': { description: Özet, content: { application/json: { schema: { type: object, properties: { attended: { type: integer }, late: { type: integer }, absent: { type: integer }, allBlank: { type: integer }, excludedRows: { type: integer }, questionsWithoutOutcome: { type: integer }, cancelledQuestions: { type: integer } } } } } }
+        default: { $ref: 'common.yaml#/components/responses/Problem' }
+  /exams/{examId}/publish:
+    parameters: [ { $ref: 'common.yaml#/components/parameters/ExamId' } ]
+    post:
+      operationId: publishResults
+      x-permission: assessment.results.publish
+      x-scope: all
+      x-req: [REQ-SNV-12, REQ-ANL-11]
+      x-errors: ['409 assessment.invalid-state (yalnız Verified)', '400 assessment.release-before-publish']
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/VersionBody' } } } }
+      responses: { '204': { description: Published; analitik saniyeler içinde hazır olur }, default: { $ref: 'common.yaml#/components/responses/Problem' } }
+  /exams/{examId}/results:
+    parameters: [ { $ref: 'common.yaml#/components/parameters/ExamId' } ]
+    get:
+      operationId: listResults
+      x-permission: assessment.results.read
+      x-scope: 'KY, ÖDS: all, her durumda. REH: counseled+published. ÖĞT: taught+published. ÖĞR: own+published. Denetlenir'
+      x-req: [REQ-SNV-09, REQ-SNV-12, REQ-KIM-04, REQ-ANL-01, REQ-DEN-02]
+      x-errors: []
+      parameters:
+        - { name: sectionId, in: query, schema: { type: string, format: uuid } }
+        - { $ref: 'common.yaml#/components/parameters/Page' }
+        - { $ref: 'common.yaml#/components/parameters/PageSize' }
+      responses:
+        '200': { description: Girmeyende scores boş, content: { application/json: { schema: { allOf: [ { $ref: 'common.yaml#/components/schemas/Paged' }, { properties: { items: { type: array, items: { $ref: '#/components/schemas/Result' } } } } ] } } } }
+        default: { $ref: 'common.yaml#/components/responses/Problem' }
+  /exams/{examId}/corrections:
+    parameters: [ { $ref: 'common.yaml#/components/parameters/ExamId' } ]
+    get:
+      operationId: listCorrections
+      x-permission: assessment.results.read
+      x-scope: yalnız KY ve ÖDS (diğer roller 403); denetlenir
+      x-req: [REQ-SNV-13]
+      x-errors: []
+      parameters: [ { $ref: 'common.yaml#/components/parameters/Page' }, { $ref: 'common.yaml#/components/parameters/PageSize' } ]
+      responses:
+        '200': { description: Geçmiş, content: { application/json: { schema: { allOf: [ { $ref: 'common.yaml#/components/schemas/Paged' }, { properties: { items: { type: array, items: { $ref: '#/components/schemas/CorrectionRecord' } } } } ] } } } }
+        default: { $ref: 'common.yaml#/components/responses/Problem' }
+    post:
+      operationId: applyCorrection
+      x-permission: assessment.results.correct
+      x-scope: all
+      x-req: [REQ-SNV-08, REQ-SNV-13, REQ-SNV-14, REQ-SNV-16, REQ-ANL-11]
+      x-errors: ['409 assessment.invalid-state (yalnız Published/Corrected)', '409 assessment.duplicate-student', '409 assessment.open-issues (geç formda)', '400 assessment.reason-required', '400 assessment.no-change']
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/Correction' } } } }
+      responses:
+        '201': { description: Uygulandı, content: { application/json: { schema: { type: object, properties: { correctionId: { type: string }, affectedCount: { type: integer } } } } } }
+        default: { $ref: 'common.yaml#/components/responses/Problem' }
+  /exams/{examId}/corrections/preview:
+    parameters: [ { $ref: 'common.yaml#/components/parameters/ExamId' } ]
+    post:
+      operationId: previewCorrection
+      x-permission: assessment.results.correct
+      x-scope: all; veri değiştirmez
+      x-req: [REQ-SNV-14]
+      x-errors: ['409 assessment.invalid-state']
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/Correction' } } } }
+      responses:
+        '200': { description: Etki, content: { application/json: { schema: { type: object, properties: { affectedCount: { type: integer }, changes: { type: array, description: En çok 100 örnek, items: { $ref: '#/components/schemas/Change' } } } } } } }
+        default: { $ref: 'common.yaml#/components/responses/Problem' }
+  /written-exams:
+    get:
+      operationId: listWrittenExams
+      x-permission: assessment.written-grades.read
+      x-scope: 'KY: all. REH: counseled öğrencilerin şubeleri, Published. ÖĞT: taught'
+      x-req: [REQ-SNV-15]
+      x-errors: []
+      parameters:
+        - { name: sectionId, in: query, schema: { type: string, format: uuid } }
+        - { name: courseId, in: query, schema: { type: string, format: uuid } }
+        - { name: termId, in: query, schema: { type: string, format: uuid } }
+        - { $ref: 'common.yaml#/components/parameters/Page' }
+        - { $ref: 'common.yaml#/components/parameters/PageSize' }
+      responses:
+        '200': { description: ÖĞR bu işlemden boş liste alır (my-written-grades kullanır), content: { application/json: { schema: { allOf: [ { $ref: 'common.yaml#/components/schemas/Paged' }, { properties: { items: { type: array, items: { $ref: '#/components/schemas/WrittenExam' } } } } ] } } } }
+        default: { $ref: 'common.yaml#/components/responses/Problem' }
+    post:
+      operationId: createWrittenExam
+      x-permission: assessment.written-grades.manage
+      x-scope: taught (şube+ders); atanmamışsa 404
+      x-req: [REQ-SNV-15]
+      x-errors: ['409 assessment.duplicate-name']
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [sectionId, courseId, termId, name, examDate], properties: { sectionId: { type: string }, courseId: { type: string }, termId: { type: string }, name: { type: string, maxLength: 100 }, examDate: { type: string, format: date } } } } } }
+      responses:
+        '201': { description: Draft, content: { application/json: { schema: { $ref: 'common.yaml#/components/schemas/Created' } } } }
+        default: { $ref: 'common.yaml#/components/responses/Problem' }
+  /written-exams/{id}/grades:
+    parameters: [ { $ref: 'common.yaml#/components/parameters/Id' } ]
+    get:
+      operationId: getWrittenGrades
+      x-permission: assessment.written-grades.read
+      x-scope: 'KY: all. REH: counseled+Published. ÖĞT: taught. Denetlenir'
+      x-req: [REQ-SNV-15, REQ-DEN-02]
+      x-errors: []
+      x-unpaged: true
+      responses:
+        '200': { description: Şubenin sınav tarihindeki son sınıf öğrencileri, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Grade' } } } } }
+        default: { $ref: 'common.yaml#/components/responses/Problem' }
+    put:
+      operationId: saveWrittenGrades
+      x-permission: assessment.written-grades.manage
+      x-scope: taught
+      x-req: [REQ-SNV-15, REQ-SNV-13]
+      x-errors: ['400 assessment.score-out-of-range', '400 assessment.reason-required (Published)', '400 assessment.unknown-student']
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [grades], properties: { reason: { type: string, maxLength: 500 }, grades: { type: array, items: { $ref: '#/components/schemas/Grade' } } } } } } }
+      responses: { '204': { description: Tümü veya hiçbiri }, default: { $ref: 'common.yaml#/components/responses/Problem' } }
+  /written-exams/{id}/publish:
+    parameters: [ { $ref: 'common.yaml#/components/parameters/Id' } ]
+    post:
+      operationId: publishWrittenExam
+      x-permission: assessment.written-grades.manage
+      x-scope: taught
+      x-req: [REQ-SNV-15]
+      x-errors: ['409 assessment.invalid-state']
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/VersionBody' } } } }
+      responses: { '204': { description: Published }, default: { $ref: 'common.yaml#/components/responses/Problem' } }
+  /my-written-grades:
+    get:
+      operationId: listMyWrittenGrades
+      x-permission: assessment.written-grades.read
+      x-scope: own+Published (öğrenci olmayan oturumda boş); denetlenir
+      x-req: [REQ-SNV-15, REQ-KIM-04]
+      x-errors: []
+      parameters: [ { $ref: 'common.yaml#/components/parameters/Page' }, { $ref: 'common.yaml#/components/parameters/PageSize' } ]
+      responses:
+        '200': { description: Notlarım, content: { application/json: { schema: { allOf: [ { $ref: 'common.yaml#/components/schemas/Paged' }, { properties: { items: { type: array, items: { type: object, properties: { courseName: { type: string }, termName: { type: string }, name: { type: string }, examDate: { type: string, format: date }, score: { type: number } } } } } } ] } } } }
+        default: { $ref: 'common.yaml#/components/responses/Problem' }
+components:
+  securitySchemes:
+    session: { $ref: 'common.yaml#/components/securitySchemes/session' }
+  schemas:
+    VersionBody: { type: object, required: [version], properties: { version: { $ref: 'common.yaml#/components/schemas/Version' } } }
+    BlueprintInput:
+      type: object
+      required: [examType, name, year, optionCount, wrongPenaltyDivisor, multipleMarkPolicy, cancelledQuestionPolicy, sections, scoreTypes, isActive]
+      properties:
+        examType: { $ref: 'common.yaml#/components/schemas/ExamType' }
+        name: { type: string }
+        year: { type: integer }
+        optionCount: { type: integer, minimum: 2, maximum: 6 }
+        wrongPenaltyDivisor: { type: number, exclusiveMinimum: 0 }
+        multipleMarkPolicy: { type: string, enum: [Wrong, Blank] }
+        cancelledQuestionPolicy: { type: string, enum: [Exclude, CreditAll] }
+        isActive: { type: boolean }
+        sections: { type: array, items: { type: object, required: [code, name, questionCount], properties: { code: { type: string }, name: { type: string }, questionCount: { type: integer, minimum: 1 } } } }
+        scoreTypes: { type: array, items: { type: object, required: [scoreType, trackId, sectionCodes], properties: { scoreType: { $ref: 'common.yaml#/components/schemas/ScoreType' }, trackId: { type: string, format: uuid }, sectionCodes: { type: array, items: { type: string } } } } }
+        version: { $ref: 'common.yaml#/components/schemas/Version' }
+    Blueprint:
+      allOf:
+        - { $ref: '#/components/schemas/BlueprintInput' }
+        - { type: object, required: [id, inUse, version], properties: { id: { type: string }, inUse: { type: boolean } } }
+    ExamInput:
+      type: object
+      required: [name, blueprintId, academicYearId, bookletCodes]
+      properties:
+        name: { type: string, maxLength: 100 }
+        blueprintId: { type: string, format: uuid }
+        academicYearId: { type: string, format: uuid }
+        examDate: { type: [string, 'null'], format: date }
+        publisher: { type: [string, 'null'], maxLength: 100 }
+        bookletCodes: { type: array, items: { type: string, maxLength: 2 } }
+        pairedTytExamId: { type: [string, 'null'], format: uuid }
+        version: { $ref: 'common.yaml#/components/schemas/Version' }
+    Exam:
+      allOf:
+        - { $ref: '#/components/schemas/ExamInput' }
+        - type: object
+          required: [id, examType, answerKeyState, resultStatus, version]
+          properties:
+            id: { type: string }
+            examType: { $ref: 'common.yaml#/components/schemas/ExamType' }
+            answerKeyState: { type: string, enum: [Missing, Complete] }
+            answerKeyReleaseDate: { type: [string, 'null'], format: date }
+            resultStatus: { $ref: 'common.yaml#/components/schemas/ResultStatus' }
+            publishedAt: { type: [string, 'null'], format: date-time }
+    KeyDraft:
+      type: object
+      required: [rows]
+      properties:
+        version: { $ref: 'common.yaml#/components/schemas/Version' }
+        updatedAt: { type: string, format: date-time, readOnly: true }
+        rows:
+          type: array
+          items:
+            type: object
+            properties:
+              rowNumber: { type: integer }
+              sectionCode: { type: [string, 'null'] }
+              positions: { type: object, additionalProperties: { type: [integer, 'null'] }, description: Kitapçık kodu - sıra }
+              correctOption: { type: [string, 'null'] }
+              courseCode: { type: [string, 'null'] }
+              outcomeCodes: { type: array, items: { type: string } }
+              errors: { type: array, readOnly: true, items: { $ref: 'common.yaml#/components/schemas/RowError' } }
+        fileErrors: { type: array, readOnly: true, items: { $ref: 'common.yaml#/components/schemas/RowError' } }
+    Question:
+      type: object
+      properties:
+        id: { type: string }
+        sectionCode: { type: string }
+        questionNo: { type: integer }
+        positions: { type: object, additionalProperties: { type: integer } }
+        courseId: { type: string }
+        correctOption: { type: string }
+        isCancelled: { type: boolean }
+        outcomes: { type: array, items: { type: object, properties: { code: { type: string }, name: { type: string } } } }
+    ScanFormat:
+      type: object
+      required: [name, fileType, encoding, fields]
+      properties:
+        id: { type: string, readOnly: true }
+        name: { type: string }
+        fileType: { type: string, enum: [Txt, Csv] }
+        encoding: { type: string, enum: [utf-8, windows-1254] }
+        delimiter: { type: [string, 'null'] }
+        fields: { type: array, items: { type: object, required: [field], properties: { field: { type: string, enum: [StudentNumber, BookletCode, Answers] }, sectionCode: { type: string }, start: { type: integer, description: "Txt, 1'den" }, length: { type: integer }, column: { type: integer, description: "Csv, 1'den" } } } }
+        version: { $ref: 'common.yaml#/components/schemas/Version' }
+    ScanPreview:
+      type: object
+      properties:
+        id: { type: string }
+        toAdd: { type: integer }
+        toChange: { type: integer }
+        unchanged: { type: integer }
+        manuallyEditedConflicts: { type: integer }
+        sampleRows: { type: array, description: İlk 20, items: { $ref: '#/components/schemas/ScanRow' } }
+        errors: { type: array, items: { $ref: 'common.yaml#/components/schemas/RowError' } }
+    ScanSummary:
+      type: object
+      properties: { read: { type: integer }, ready: { type: integer }, issues: { type: integer }, warnings: { type: integer }, excluded: { type: integer }, resultStatus: { $ref: 'common.yaml#/components/schemas/ResultStatus' } }
+    ScanRow:
+      type: object
+      properties:
+        id: { type: string }
+        rowNumber: { type: integer }
+        readStudentNumber: { type: [string, 'null'] }
+        studentId: { type: [string, 'null'] }
+        studentName: { type: [string, 'null'] }
+        bookletCode: { type: [string, 'null'] }
+        state: { type: string, enum: [Ready, Issue, Excluded] }
+        issues: { type: array, items: { type: string, enum: [Unmatched, BookletMissing, Duplicate, InvalidFormat] } }
+        duplicateOfRowNumber: { type: [integer, 'null'] }
+        allBlank: { type: boolean }
+        exclusion: { type: [object, 'null'], properties: { reason: { type: string }, byUserId: { type: string, format: uuid },at: { type: string, format: date-time } } }
+        version: { $ref: 'common.yaml#/components/schemas/Version' }
+    Score:
+      allOf:
+        - { $ref: 'common.yaml#/components/schemas/Counts' }
+        - { type: object, properties: { sectionCode: { type: string }, courseId: { type: string }, courseName: { type: string } } }
+    Result:
+      type: object
+      properties:
+        studentId: { type: string }
+        studentNumber: { type: string }
+        displayName: { type: string }
+        sectionId: { type: string }
+        attendance: { $ref: 'common.yaml#/components/schemas/Attendance' }
+        bookletCode: { type: [string, 'null'] }
+        scores: { type: array, items: { $ref: '#/components/schemas/Score' } }
+        total: { oneOf: [ { $ref: 'common.yaml#/components/schemas/Counts' }, { type: 'null' } ], description: ÖĞT ve girmeyen için null }
+        version: { $ref: 'common.yaml#/components/schemas/Version' }
+    Correction:
+      type: object
+      required: [type, reason, version]
+      description: >
+        version denemenin sürümüdür. StudentResult: studentId ve studentId'nin yeni değerleri
+        (newStudentId, bookletCode, late). AnswerKey: questionId, correctOption. Cancellation: questionId.
+        LateForm: scanImportId veya manualForm'dan biri.
+      properties:
+        type: { type: string, enum: [StudentResult, AnswerKey, Cancellation, LateForm] }
+        reason: { type: string, minLength: 1, maxLength: 500 }
+        version: { $ref: 'common.yaml#/components/schemas/Version' }
+        studentId: { type: string }
+        newStudentId: { type: string }
+        bookletCode: { type: string }
+        late: { type: boolean }
+        questionId: { type: string }
+        correctOption: { type: string }
+        scanImportId: { type: string }
+        manualForm: { type: object, required: [studentId, bookletCode, answers], properties: { studentId: { type: string }, bookletCode: { type: string }, answers: { type: object, additionalProperties: { type: string }, description: "test kodu - kitapçık sırasıyla dizgi ('-' boş, '*' çift)" }, late: { type: boolean } } }
+    Change:
+      type: object
+      properties: { studentId: { type: string }, displayName: { type: string }, oldNet: { type: [number, 'null'] }, newNet: { type: [number, 'null'] } }
+    CorrectionRecord:
+      type: object
+      properties:
+        id: { type: string }
+        type: { type: string }
+        reason: { type: string }
+        userId: { type: string, format: uuid, description: Ad identity /staff listesinden çözülür }
+        createdAt: { type: string, format: date-time }
+        affectedCount: { type: integer }
+        changes: { type: array, items: { $ref: '#/components/schemas/Change' } }
+    WrittenExam:
+      type: object
+      properties: { id: { type: string }, sectionId: { type: string }, courseId: { type: string }, termId: { type: string }, name: { type: string }, examDate: { type: string, format: date }, status: { type: string, enum: [Draft, Published] }, version: { $ref: 'common.yaml#/components/schemas/Version' } }
+    Grade:
+      type: object
+      required: [studentId, score]
+      properties:
+        studentId: { type: string }
+        displayName: { type: string, readOnly: true }
+        score: { type: [number, 'null'] }
+        version: { type: [string, 'null'], description: Yeni notta null }

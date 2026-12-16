@@ -1,0 +1,85 @@
+openapi: 3.1.0
+info: { title: Denetim, version: '1' }
+servers: [ { url: /api/v1/audit } ]
+security: [ { session: [] } ]
+paths:
+  /security-events/search:
+    post:
+      operationId: searchSecurityEvents
+      x-permission: audit.security-events.read
+      x-scope: yalnız Category=Security
+      x-req: [REQ-DEN-03, REQ-DEN-05]
+      x-errors: []
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/Filter' } } } }
+      responses:
+        '200': { description: Yeniden eskiye, content: { application/json: { schema: { $ref: '#/components/schemas/EntryPage' } } } }
+        default: { $ref: 'common.yaml#/components/responses/Problem' }
+  /data-events/search:
+    post:
+      operationId: searchDataEvents
+      x-permission: audit.data-events.read
+      x-scope: yalnız Category=Data; bu sorgu da denetlenir
+      x-req: [REQ-DEN-01, REQ-DEN-02, REQ-DEN-05, REQ-DEN-07]
+      x-errors: []
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/Filter' } } } }
+      responses:
+        '200': { description: Yeniden eskiye, content: { application/json: { schema: { $ref: '#/components/schemas/EntryPage' } } } }
+        default: { $ref: 'common.yaml#/components/responses/Problem' }
+  /retention:
+    get:
+      operationId: getAuditRetention
+      x-permission: audit.retention.manage
+      x-scope: all
+      x-req: [REQ-DEN-06]
+      x-errors: []
+      responses:
+        '200': { description: Ayar, content: { application/json: { schema: { $ref: '#/components/schemas/Retention' } } } }
+        default: { $ref: 'common.yaml#/components/responses/Problem' }
+    put:
+      operationId: setAuditRetention
+      x-permission: audit.retention.manage
+      x-scope: all
+      x-req: [REQ-DEN-06]
+      x-errors: []
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/Retention' } } } }
+      responses: { '204': { description: Kaydedildi }, default: { $ref: 'common.yaml#/components/responses/Problem' } }
+components:
+  securitySchemes:
+    session: { $ref: 'common.yaml#/components/securitySchemes/session' }
+  schemas:
+    Retention:
+      type: object
+      required: [retentionDays, version]
+      properties:
+        retentionDays: { type: [integer, 'null'], minimum: 1, description: null ise silme yapılmaz }
+        version: { $ref: 'common.yaml#/components/schemas/Version' }
+    Filter:
+      type: object
+      properties:
+        from: { type: string, format: date-time }
+        to: { type: string, format: date-time }
+        userId: { $ref: 'common.yaml#/components/schemas/Uuid' }
+        studentId: { $ref: 'common.yaml#/components/schemas/Uuid' }
+        action: { type: string, enum: [Created, Updated, Viewed, Exported, LoginSucceeded, LoginFailed, RoleChanged, AccessDenied, PasswordReset, TotpReset] }
+        page: { type: integer, minimum: 1 }
+        pageSize: { type: integer, maximum: 100 }
+    EntryPage:
+      allOf:
+        - { $ref: 'common.yaml#/components/schemas/Paged' }
+        - properties:
+            items: { type: array, items: { $ref: '#/components/schemas/Entry' } }
+    Entry:
+      type: object
+      properties:
+        id: { $ref: 'common.yaml#/components/schemas/Uuid' }
+        occurredAt: { type: string, format: date-time }
+        userId: { type: [string, 'null'], format: uuid }
+        userName: { type: [string, 'null'], description: Görünen ad veya kullanıcı adı }
+        action: { type: string }
+        entityType: { type: string }
+        entityId: { type: [string, 'null'], format: uuid }
+        studentId: { type: [string, 'null'], format: uuid }
+        studentName: { type: [string, 'null'], description: Anonimse 'anonimleştirildi' }
+        changes:
+          type: array
+          items: { type: object, properties: { field: { type: string }, oldValue: { type: [string, 'null'] }, newValue: { type: [string, 'null'] } } }

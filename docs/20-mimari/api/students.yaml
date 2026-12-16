@@ -1,0 +1,325 @@
+openapi: 3.1.0
+info: { title: Öğrenci, version: '1' }
+servers: [ { url: /api/v1/students } ]
+security: [ { session: [] } ]
+paths:
+  /search:
+    post:
+      operationId: searchStudents
+      x-permission: students.records.read
+      x-scope: 'KY, ÖDS: all. REH: counseled. ÖĞT: bugün atandığı şubelerin bugünkü öğrencileri'
+      x-req: [REQ-OGR-08, REQ-KIM-04, REQ-DEN-02]
+      x-errors: []
+      requestBody: { required: true, content: { application/json: { schema: { type: object, properties: { text: { type: string, description: 'Ad, soyad veya numara' }, sectionId: { type: string, format: uuid }, trackId: { type: string, format: uuid }, type: { $ref: 'common.yaml#/components/schemas/StudentType' }, status: { type: string, enum: [Active, Withdrawn] }, sort: { type: string, enum: [lastName, firstName, studentNumber], default: lastName }, descending: { type: boolean }, page: { type: integer }, pageSize: { type: integer, maximum: 100 } } } } } }
+      responses:
+        '200': { description: Liste, content: { application/json: { schema: { allOf: [ { $ref: 'common.yaml#/components/schemas/Paged' }, { properties: { items: { type: array, items: { $ref: '#/components/schemas/Student' } } } } ] } } } }
+        default: { $ref: 'common.yaml#/components/responses/Problem' }
+  /:
+    post:
+      operationId: createStudent
+      x-permission: students.records.manage
+      x-scope: all
+      x-req: [REQ-OGR-01, REQ-OGR-02, REQ-OGR-09, REQ-OGR-10]
+      x-errors: ['409 students.duplicate-number', '400 students.unknown-section', '400 students.graduate-disabled']
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/StudentCreate' } } } }
+      responses:
+        '201': { description: Oluştu, content: { application/json: { schema: { $ref: 'common.yaml#/components/schemas/Created' } } } }
+        default: { $ref: 'common.yaml#/components/responses/Problem' }
+  /me:
+    get:
+      operationId: getMyStudentRecord
+      x-permission: students.records.read-own
+      x-scope: own
+      x-req: [REQ-KIM-04, REQ-OGR-03]
+      x-errors: []
+      responses:
+        '200': { description: Kendi kaydı ve hedefleri, content: { application/json: { schema: { $ref: '#/components/schemas/StudentDetail' } } } }
+        default: { $ref: 'common.yaml#/components/responses/Problem' }
+  /{id}:
+    parameters: [ { $ref: 'common.yaml#/components/parameters/Id' } ]
+    get:
+      operationId: getStudent
+      x-permission: students.records.read
+      x-scope: searchStudents ile aynı
+      x-req: [REQ-OGR-01, REQ-OGR-06, REQ-KIM-04, REQ-DEN-02]
+      x-errors: []
+      responses:
+        '200': { description: 'Geçmişiyle kayıt (rehber atamaları yalnız KY; hedefler yalnız KY ve REH)', content: { application/json: { schema: { $ref: '#/components/schemas/StudentDetail' } } } }
+        default: { $ref: 'common.yaml#/components/responses/Problem' }
+    put:
+      operationId: updateStudent
+      x-permission: students.records.manage
+      x-scope: all
+      x-req: [REQ-OGR-01, REQ-OGR-02, REQ-OGR-10]
+      x-errors: ['409 students.duplicate-number', '409 students.anonymized', '400 students.graduate-disabled']
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [studentNumber, firstName, lastName, type, version], properties: { studentNumber: { type: string, maxLength: 20 }, firstName: { type: string, maxLength: 100 }, lastName: { type: string, maxLength: 100 }, type: { $ref: 'common.yaml#/components/schemas/StudentType' }, version: { $ref: 'common.yaml#/components/schemas/Version' } } } } } }
+      responses: { '204': { description: Numara değişse de hesap kullanıcı adı değişmez }, default: { $ref: 'common.yaml#/components/responses/Problem' } }
+  /{id}/section:
+    parameters: [ { $ref: 'common.yaml#/components/parameters/Id' } ]
+    post:
+      operationId: changeSection
+      x-permission: students.records.manage
+      x-scope: all
+      x-req: [REQ-OGR-06]
+      x-errors: ['400 students.unknown-section', '400 students.effective-date-too-early', '409 students.withdrawn']
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [sectionId, effectiveDate, version], properties: { sectionId: { type: string, format: uuid }, effectiveDate: { type: string, format: date }, version: { $ref: 'common.yaml#/components/schemas/Version' } } } } } }
+      responses: { '204': { description: version öğrenci kaydınındır }, default: { $ref: 'common.yaml#/components/responses/Problem' } }
+  /{id}/track:
+    parameters: [ { $ref: 'common.yaml#/components/parameters/Id' } ]
+    post:
+      operationId: changeTrack
+      x-permission: students.records.manage
+      x-scope: all
+      x-req: [REQ-OGR-06]
+      x-errors: ['400 students.unknown-track', '400 students.effective-date-too-early', '409 students.withdrawn']
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [trackId, effectiveDate, version], properties: { trackId: { type: string, format: uuid }, effectiveDate: { type: string, format: date }, version: { $ref: 'common.yaml#/components/schemas/Version' } } } } } }
+      responses: { '204': { description: Kaydedildi }, default: { $ref: 'common.yaml#/components/responses/Problem' } }
+  /{id}/withdraw:
+    parameters: [ { $ref: 'common.yaml#/components/parameters/Id' } ]
+    post:
+      operationId: withdrawStudent
+      x-permission: students.records.manage
+      x-scope: all
+      x-req: [REQ-OGR-07]
+      x-errors: ['409 students.withdrawn', '400 students.invalid-withdrawal-date (kayıttan önce veya gelecekte)']
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [withdrawalDate, version], properties: { withdrawalDate: { type: string, format: date }, version: { $ref: 'common.yaml#/components/schemas/Version' } } } } } }
+      responses: { '204': { description: Ayrıldı; students.student-left }, default: { $ref: 'common.yaml#/components/responses/Problem' } }
+  /{id}/targets:
+    parameters: [ { $ref: 'common.yaml#/components/parameters/Id' } ]
+    post:
+      operationId: addTarget
+      x-permission: students.targets.manage
+      x-scope: 'KY: all. REH: counseled'
+      x-req: [REQ-OGR-03]
+      x-errors: ['409 students.duplicate-target']
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/Target' } } } }
+      responses:
+        '201': { description: Eklendi, content: { application/json: { schema: { type: object, properties: { id: { type: string, format: uuid } } } } } }
+        default: { $ref: 'common.yaml#/components/responses/Problem' }
+  /{id}/targets/{targetId}:
+    parameters:
+      - { $ref: 'common.yaml#/components/parameters/Id' }
+      - { name: targetId, in: path, required: true, schema: { type: string, format: uuid } }
+    delete:
+      operationId: removeTarget
+      x-permission: students.targets.manage
+      x-scope: 'KY: all. REH: counseled'
+      x-req: [REQ-OGR-03]
+      x-errors: []
+      responses: { '204': { description: Kaldırıldı (geçmişte kalır) }, default: { $ref: 'common.yaml#/components/responses/Problem' } }
+  /counselor-assignments:
+    post:
+      operationId: assignCounselor
+      x-permission: students.records.manage
+      x-scope: all
+      x-req: [REQ-AKD-07]
+      x-errors: ['400 students.not-a-counselor', '409 students.overlapping-assignment (yalnız studentId ile)']
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [counselorUserId, validFrom], description: studentId ve sectionId'den tam biri, properties: { counselorUserId: { type: string, format: uuid }, studentId: { type: string, format: uuid }, sectionId: { type: string, format: uuid }, validFrom: { type: string, format: date }, validTo: { type: [string, 'null'], format: date } } } } } }
+      responses:
+        '200': { description: Toplu atamada zaten atanmışlar atlanır, content: { application/json: { schema: { type: object, properties: { created: { type: integer }, skipped: { type: integer } } } } } }
+        default: { $ref: 'common.yaml#/components/responses/Problem' }
+  /counselor-assignments/{id}/end:
+    parameters: [ { $ref: 'common.yaml#/components/parameters/Id' } ]
+    post:
+      operationId: endCounselorAssignment
+      x-permission: students.records.manage
+      x-scope: all
+      x-req: [REQ-AKD-07]
+      x-errors: ['400 students.invalid-end-date']
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [validTo, version], properties: { validTo: { type: string, format: date }, version: { $ref: 'common.yaml#/components/schemas/Version' } } } } } }
+      responses: { '204': { description: Bitirildi }, default: { $ref: 'common.yaml#/components/responses/Problem' } }
+  /imports/template:
+    get:
+      operationId: getStudentImportTemplate
+      x-permission: students.records.manage
+      x-scope: all
+      x-req: [REQ-OGR-04]
+      x-errors: []
+      responses:
+        '200': { description: Boş şablon, content: { application/vnd.openxmlformats-officedocument.spreadsheetml.sheet: { schema: { type: string, format: binary } } } }
+        default: { $ref: 'common.yaml#/components/responses/Problem' }
+  /imports:
+    post:
+      operationId: previewStudentImport
+      x-permission: students.records.manage
+      x-scope: all
+      x-req: [REQ-OGR-04, REQ-OGR-05, REQ-OGR-10]
+      x-errors: ['400 students.unreadable-file', '400 students.missing-column', '400 students.empty-file', '413 students.file-too-large', '415 students.unsupported-file']
+      requestBody: { required: true, content: { multipart/form-data: { schema: { type: object, required: [file], properties: { file: { type: string, format: binary } } } } } }
+      responses:
+        '201': { description: Kayıt oluşmaz, content: { application/json: { schema: { $ref: '#/components/schemas/ImportSummary' } } } }
+        default: { $ref: 'common.yaml#/components/responses/Problem' }
+  /imports/{id}:
+    parameters: [ { $ref: 'common.yaml#/components/parameters/Id' } ]
+    get:
+      operationId: getStudentImport
+      x-permission: students.records.manage
+      x-scope: all
+      x-req: [REQ-OGR-04, REQ-OGR-05]
+      x-errors: []
+      parameters:
+        - { name: result, in: query, schema: { $ref: '#/components/schemas/RowResult' } }
+        - { $ref: 'common.yaml#/components/parameters/Page' }
+        - { $ref: 'common.yaml#/components/parameters/PageSize' }
+      responses:
+        '200': { description: Özet ve satırlar (hata raporu indirme arayüzde bu veriden), content: { application/json: { schema: { type: object, properties: { summary: { $ref: '#/components/schemas/ImportSummary' }, rows: { allOf: [ { $ref: 'common.yaml#/components/schemas/Paged' }, { properties: { items: { type: array, items: { $ref: '#/components/schemas/ImportRow' } } } } ] } } } } } }
+        default: { $ref: 'common.yaml#/components/responses/Problem' }
+  /imports/{id}/apply:
+    parameters: [ { $ref: 'common.yaml#/components/parameters/Id' } ]
+    post:
+      operationId: applyStudentImport
+      x-permission: students.records.manage
+      x-scope: all
+      x-req: [REQ-OGR-04, REQ-OGR-05]
+      x-errors: ['409 students.import-already-applied', '409 students.no-valid-rows']
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [effectiveDate], properties: { effectiveDate: { type: string, format: date, description: Kayıt tarihi } } } } } }
+      responses:
+        '200': { description: Yalnız New satırlar eklenir, content: { application/json: { schema: { $ref: '#/components/schemas/ImportSummary' } } } }
+        default: { $ref: 'common.yaml#/components/responses/Problem' }
+  /accounts/targets:
+    get:
+      operationId: listAccountTargets
+      x-permission: students.accounts.provision
+      x-scope: yalnız şube adı ve sayı
+      x-req: [REQ-KIM-05]
+      x-errors: []
+      x-unpaged: true
+      responses:
+        '200': { description: Etkin yıl şubeleri, content: { application/json: { schema: { type: array, items: { type: object, properties: { sectionId: { type: string, format: uuid }, sectionName: { type: string }, studentsWithoutAccount: { type: integer } } } } } } }
+        default: { $ref: 'common.yaml#/components/responses/Problem' }
+  /accounts:
+    post:
+      operationId: provisionStudentAccounts
+      x-permission: students.accounts.provision
+      x-scope: seçilen şubenin hesapsız etkin öğrencileri
+      x-req: [REQ-KIM-05, REQ-KIM-08]
+      x-errors: ['409 students.no-students-without-account']
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [sectionId], properties: { sectionId: { type: string, format: uuid } } } } } }
+      responses:
+        '200': { description: 'Parolalar yalnız bu yanıtta; ad dönmez (K2-8 açık); denetlenir', content: { application/json: { schema: { type: object, properties: { accounts: { type: array, items: { type: object, properties: { userName: { type: string }, temporaryPassword: { type: string } } } } } } } } }
+        default: { $ref: 'common.yaml#/components/responses/Problem' }
+  /retention:
+    get:
+      operationId: getStudentRetention
+      x-permission: students.retention.manage
+      x-scope: all
+      x-req: [REQ-DEN-08]
+      x-errors: []
+      responses:
+        '200': { description: Ayar, content: { application/json: { schema: { $ref: '#/components/schemas/Retention' } } } }
+        default: { $ref: 'common.yaml#/components/responses/Problem' }
+    put:
+      operationId: setStudentRetention
+      x-permission: students.retention.manage
+      x-scope: all
+      x-req: [REQ-DEN-08]
+      x-errors: []
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/Retention' } } } }
+      responses: { '204': { description: Kaydedildi }, default: { $ref: 'common.yaml#/components/responses/Problem' } }
+  /disposal-records:
+    get:
+      operationId: listDisposalRecords
+      x-permission: students.retention.manage
+      x-scope: all
+      x-req: [REQ-DEN-08]
+      x-errors: []
+      parameters: [ { $ref: 'common.yaml#/components/parameters/Page' }, { $ref: 'common.yaml#/components/parameters/PageSize' } ]
+      responses:
+        '200': { description: Tutanaklar, content: { application/json: { schema: { allOf: [ { $ref: 'common.yaml#/components/schemas/Paged' }, { properties: { items: { type: array, items: { type: object, properties: { id: { type: string, format: uuid }, executedAt: { type: string, format: date-time }, retentionDays: { type: integer }, studentCount: { type: integer } } } } } } ] } } } }
+        default: { $ref: 'common.yaml#/components/responses/Problem' }
+  /{id}/personal-data-export:
+    parameters: [ { $ref: 'common.yaml#/components/parameters/Id' } ]
+    post:
+      operationId: exportPersonalData
+      x-permission: students.personal-data.export
+      x-scope: yalnız istenen öğrenci; denetlenir
+      x-req: [REQ-DEN-09]
+      x-errors: []
+      responses:
+        '200': { description: 'Modül başına bölüm; yayınlanmamış anahtar içermez [D-12]', content: { application/json: { schema: { type: object, properties: { generatedAt: { type: string, format: date-time }, modules: { type: object, additionalProperties: { type: object } } } } } } }
+        default: { $ref: 'common.yaml#/components/responses/Problem' }
+components:
+  securitySchemes:
+    session: { $ref: 'common.yaml#/components/securitySchemes/session' }
+  schemas:
+    StudentCreate:
+      type: object
+      required: [studentNumber, firstName, lastName, type, trackId, sectionId, enrollmentDate]
+      properties:
+        studentNumber: { type: string, maxLength: 20 }
+        firstName: { type: string, maxLength: 100 }
+        lastName: { type: string, maxLength: 100 }
+        type: { $ref: 'common.yaml#/components/schemas/StudentType' }
+        trackId: { type: string, format: uuid }
+        sectionId: { type: string, format: uuid }
+        enrollmentDate: { type: string, format: date }
+    Student:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        studentNumber: { type: string }
+        firstName: { type: string }
+        lastName: { type: string }
+        type: { $ref: 'common.yaml#/components/schemas/StudentType' }
+        status: { type: string, enum: [Active, Withdrawn] }
+        sectionId: { type: string, format: uuid }
+        sectionName: { type: string }
+        trackId: { type: string, format: uuid }
+        enrollmentDate: { type: string, format: date }
+        withdrawalDate: { type: [string, 'null'], format: date }
+        version: { $ref: 'common.yaml#/components/schemas/Version' }
+    Membership:
+      type: object
+      properties:
+        refId: { type: string, format: uuid, description: Şube veya alan }
+        name: { type: string }
+        validFrom: { type: string, format: date }
+        validTo: { type: [string, 'null'], format: date }
+    Target:
+      type: object
+      required: [targetProgramId, programName, scoreType]
+      properties:
+        id: { type: string, format: uuid, readOnly: true }
+        targetProgramId: { type: string, format: uuid }
+        programName: { type: string, maxLength: 200 }
+        scoreType: { $ref: 'common.yaml#/components/schemas/ScoreType' }
+    StudentDetail:
+      allOf:
+        - { $ref: '#/components/schemas/Student' }
+        - type: object
+          properties:
+            sectionHistory: { type: array, items: { $ref: '#/components/schemas/Membership' } }
+            trackHistory: { type: array, items: { $ref: '#/components/schemas/Membership' } }
+            targets: { type: array, items: { $ref: '#/components/schemas/Target' } }
+            counselorAssignments:
+              type: array
+              items: { type: object, properties: { id: { type: string }, counselor: { $ref: 'common.yaml#/components/schemas/PersonRef' }, validFrom: { type: string, format: date }, validTo: { type: [string, 'null'], format: date }, version: { type: string } } }
+    RowResult: { type: string, enum: [New, Unchanged, Different, Invalid] }
+    ImportSummary:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        status: { type: string, enum: [Preview, Applied] }
+        total: { type: integer }
+        new: { type: integer }
+        unchanged: { type: integer }
+        different: { type: integer }
+        invalid: { type: integer }
+    ImportRow:
+      type: object
+      properties:
+        rowNumber: { type: integer }
+        studentNumber: { type: [string, 'null'] }
+        firstName: { type: [string, 'null'] }
+        lastName: { type: [string, 'null'] }
+        type: { type: [string, 'null'] }
+        track: { type: [string, 'null'] }
+        section: { type: [string, 'null'] }
+        result: { $ref: '#/components/schemas/RowResult' }
+        errors: { type: array, items: { $ref: 'common.yaml#/components/schemas/RowError' } }
+    Retention:
+      type: object
+      required: [retentionDays, version]
+      properties:
+        retentionDays: { type: [integer, 'null'], minimum: 1 }
+        version: { $ref: 'common.yaml#/components/schemas/Version' }

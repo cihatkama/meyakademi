@@ -1,0 +1,250 @@
+openapi: 3.1.0
+info: { title: Akademik Yapı, version: '1' }
+servers: [ { url: /api/v1/academics } ]
+security: [ { session: [] } ]
+paths:
+  /years:
+    get:
+      operationId: listYears
+      x-permission: academics.structure.read
+      x-scope: all
+      x-req: [REQ-AKD-01]
+      x-errors: []
+      x-unpaged: true
+      responses:
+        '200': { description: Dönemleriyle yıllar, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Year' } } } } }
+        default: { $ref: 'common.yaml#/components/responses/Problem' }
+    post:
+      operationId: createYear
+      x-permission: academics.structure.manage
+      x-scope: all
+      x-req: [REQ-AKD-01]
+      x-errors: ['409 academics.duplicate-name', '400 academics.invalid-terms']
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/YearInput' } } } }
+      responses:
+        '201': { description: Oluştu, content: { application/json: { schema: { $ref: 'common.yaml#/components/schemas/Created' } } } }
+        default: { $ref: 'common.yaml#/components/responses/Problem' }
+  /years/{id}:
+    parameters: [ { $ref: 'common.yaml#/components/parameters/Id' } ]
+    put:
+      operationId: updateYear
+      x-permission: academics.structure.manage
+      x-scope: all
+      x-req: [REQ-AKD-01]
+      x-errors: ['409 academics.duplicate-name', '400 academics.invalid-terms']
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/YearInput' } } } }
+      responses: { '204': { description: Güncellendi }, default: { $ref: 'common.yaml#/components/responses/Problem' } }
+  /years/{id}/activate:
+    parameters: [ { $ref: 'common.yaml#/components/parameters/Id' } ]
+    post:
+      operationId: activateYear
+      x-permission: academics.structure.manage
+      x-scope: all
+      x-req: [REQ-AKD-01]
+      x-errors: []
+      responses: { '204': { description: Tek etkin yıl }, default: { $ref: 'common.yaml#/components/responses/Problem' } }
+  /tracks:
+    get:
+      operationId: listTracks
+      x-permission: academics.structure.read
+      x-scope: all
+      x-req: [REQ-AKD-02]
+      x-errors: []
+      x-unpaged: true
+      responses:
+        '200': { description: Alanlar, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Coded' } } } } }
+        default: { $ref: 'common.yaml#/components/responses/Problem' }
+  /sections:
+    get:
+      operationId: listSections
+      x-permission: academics.structure.read
+      x-scope: 'KY, ÖDS, REH: all. ÖĞT: atandığı şubeler'
+      x-req: [REQ-AKD-03, REQ-KIM-04]
+      x-errors: []
+      x-unpaged: true
+      parameters: [ { name: academicYearId, in: query, description: Boşsa etkin yıl, schema: { type: string, format: uuid } } ]
+      responses:
+        '200': { description: Şubeler, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Section' } } } } }
+        default: { $ref: 'common.yaml#/components/responses/Problem' }
+    post:
+      operationId: createSection
+      x-permission: academics.structure.manage
+      x-scope: all
+      x-req: [REQ-AKD-03]
+      x-errors: ['409 academics.duplicate-name']
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [academicYearId, name], properties: { academicYearId: { $ref: 'common.yaml#/components/schemas/Uuid' }, name: { type: string, maxLength: 20 } } } } } }
+      responses:
+        '201': { description: Oluştu, content: { application/json: { schema: { $ref: 'common.yaml#/components/schemas/Created' } } } }
+        default: { $ref: 'common.yaml#/components/responses/Problem' }
+  /sections/{id}:
+    parameters: [ { $ref: 'common.yaml#/components/parameters/Id' } ]
+    put:
+      operationId: updateSection
+      x-permission: academics.structure.manage
+      x-scope: all
+      x-req: [REQ-AKD-03]
+      x-errors: ['409 academics.duplicate-name']
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [name, isActive, version], properties: { name: { type: string }, isActive: { type: boolean }, version: { $ref: 'common.yaml#/components/schemas/Version' } } } } } }
+      responses: { '204': { description: Güncellendi }, default: { $ref: 'common.yaml#/components/responses/Problem' } }
+  /courses:
+    get:
+      operationId: listCourses
+      x-permission: academics.structure.read
+      x-scope: all
+      x-req: [REQ-AKD-04]
+      x-errors: []
+      x-unpaged: true
+      responses:
+        '200': { description: Dersler, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Course' } } } } }
+        default: { $ref: 'common.yaml#/components/responses/Problem' }
+    post:
+      operationId: createCourse
+      x-permission: academics.structure.manage
+      x-scope: all
+      x-req: [REQ-AKD-04]
+      x-errors: ['409 academics.duplicate-code']
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/CourseInput' } } } }
+      responses:
+        '201': { description: Oluştu, content: { application/json: { schema: { $ref: 'common.yaml#/components/schemas/Created' } } } }
+        default: { $ref: 'common.yaml#/components/responses/Problem' }
+  /courses/{id}:
+    parameters: [ { $ref: 'common.yaml#/components/parameters/Id' } ]
+    put:
+      operationId: updateCourse
+      x-permission: academics.structure.manage
+      x-scope: all
+      x-req: [REQ-AKD-04]
+      x-errors: ['409 academics.duplicate-code']
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/CourseInput' } } } }
+      responses: { '204': { description: Güncellendi }, default: { $ref: 'common.yaml#/components/responses/Problem' } }
+  /courses/{id}/curriculum:
+    parameters: [ { $ref: 'common.yaml#/components/parameters/Id' } ]
+    get:
+      operationId: getCurriculum
+      x-permission: academics.curriculum.read
+      x-scope: all
+      x-req: [REQ-AKD-05]
+      x-errors: []
+      x-unpaged: true
+      responses:
+        '200': { description: Düz liste (parentId ile ağaç), content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Node' } } } } }
+        default: { $ref: 'common.yaml#/components/responses/Problem' }
+    post:
+      operationId: createNode
+      x-permission: academics.curriculum.manage
+      x-scope: all
+      x-req: [REQ-AKD-05]
+      x-errors: ['409 academics.duplicate-code', '400 academics.invalid-parent']
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/NodeInput' } } } }
+      responses:
+        '201': { description: Oluştu, content: { application/json: { schema: { $ref: 'common.yaml#/components/schemas/Created' } } } }
+        default: { $ref: 'common.yaml#/components/responses/Problem' }
+  /curriculum-nodes/{id}:
+    parameters: [ { $ref: 'common.yaml#/components/parameters/Id' } ]
+    put:
+      operationId: updateNode
+      x-permission: academics.curriculum.manage
+      x-scope: all
+      x-req: [REQ-AKD-05]
+      x-errors: ['409 academics.duplicate-code', '400 academics.invalid-parent']
+      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/NodeInput' } } } }
+      responses: { '204': { description: Geçmiş denemeler etkilenmez }, default: { $ref: 'common.yaml#/components/responses/Problem' } }
+  /teaching-assignments:
+    get:
+      operationId: listTeachingAssignments
+      x-permission: academics.structure.read
+      x-scope: 'KY, ÖDS, REH: all. ÖĞT: yalnız kendi atamaları'
+      x-req: [REQ-AKD-06]
+      x-errors: []
+      parameters:
+        - { name: sectionId, in: query, schema: { type: string, format: uuid } }
+        - { name: teacherUserId, in: query, schema: { type: string, format: uuid } }
+        - { name: activeOn, in: query, schema: { type: string, format: date } }
+        - { $ref: 'common.yaml#/components/parameters/Page' }
+        - { $ref: 'common.yaml#/components/parameters/PageSize' }
+      responses:
+        '200': { description: Geçmiş dahil, content: { application/json: { schema: { allOf: [ { $ref: 'common.yaml#/components/schemas/Paged' }, { properties: { items: { type: array, items: { $ref: '#/components/schemas/Assignment' } } } } ] } } } }
+        default: { $ref: 'common.yaml#/components/responses/Problem' }
+    post:
+      operationId: createTeachingAssignment
+      x-permission: academics.structure.manage
+      x-scope: all
+      x-req: [REQ-AKD-06]
+      x-errors: ['400 academics.not-a-teacher', '409 academics.overlapping-assignment']
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [teacherUserId, courseId, sectionId, validFrom], properties: { teacherUserId: { $ref: 'common.yaml#/components/schemas/Uuid' }, courseId: { $ref: 'common.yaml#/components/schemas/Uuid' }, sectionId: { $ref: 'common.yaml#/components/schemas/Uuid' }, validFrom: { $ref: 'common.yaml#/components/schemas/Date' }, validTo: { type: [string, 'null'], format: date } } } } } }
+      responses:
+        '201': { description: Oluştu, content: { application/json: { schema: { $ref: 'common.yaml#/components/schemas/Created' } } } }
+        default: { $ref: 'common.yaml#/components/responses/Problem' }
+  /teaching-assignments/{id}/end:
+    parameters: [ { $ref: 'common.yaml#/components/parameters/Id' } ]
+    post:
+      operationId: endTeachingAssignment
+      x-permission: academics.structure.manage
+      x-scope: all
+      x-req: [REQ-AKD-06]
+      x-errors: ['400 academics.invalid-end-date']
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [validTo, version], properties: { validTo: { $ref: 'common.yaml#/components/schemas/Date' }, version: { $ref: 'common.yaml#/components/schemas/Version' } } } } } }
+      responses: { '204': { description: Bitirildi }, default: { $ref: 'common.yaml#/components/responses/Problem' } }
+components:
+  securitySchemes:
+    session: { $ref: 'common.yaml#/components/securitySchemes/session' }
+  schemas:
+    YearInput:
+      type: object
+      required: [name, startDate, endDate, terms]
+      properties:
+        name: { type: string, maxLength: 20 }
+        startDate: { $ref: 'common.yaml#/components/schemas/Date' }
+        endDate: { $ref: 'common.yaml#/components/schemas/Date' }
+        terms: { type: array, items: { type: object, required: [name, startDate, endDate], properties: { id: { type: [string, 'null'], format: uuid }, name: { type: string }, startDate: { type: string, format: date }, endDate: { type: string, format: date } } } }
+        version: { $ref: 'common.yaml#/components/schemas/Version' }
+    Year:
+      allOf:
+        - { $ref: '#/components/schemas/YearInput' }
+        - { type: object, required: [id, isActive, version], properties: { id: { type: string, format: uuid }, isActive: { type: boolean } } }
+    Coded: { type: object, properties: { id: { type: string, format: uuid }, code: { type: string }, name: { type: string } } }
+    Section:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        academicYearId: { type: string, format: uuid }
+        name: { type: string }
+        isActive: { type: boolean }
+        version: { $ref: 'common.yaml#/components/schemas/Version' }
+    CourseInput:
+      type: object
+      required: [code, name, isActive]
+      properties:
+        code: { type: string, maxLength: 20 }
+        name: { type: string, maxLength: 100 }
+        isActive: { type: boolean }
+        version: { $ref: 'common.yaml#/components/schemas/Version' }
+    Course:
+      allOf:
+        - { $ref: '#/components/schemas/CourseInput' }
+        - { type: object, required: [id, version], properties: { id: { type: string, format: uuid } } }
+    NodeInput:
+      type: object
+      required: [kind, code, name, sortOrder, isActive]
+      properties:
+        parentId: { type: [string, 'null'], format: uuid }
+        kind: { type: string, enum: [Topic, Outcome] }
+        code: { type: string, maxLength: 30 }
+        name: { type: string, maxLength: 300 }
+        sortOrder: { type: integer }
+        isActive: { type: boolean }
+        version: { $ref: 'common.yaml#/components/schemas/Version' }
+    Node:
+      allOf:
+        - { $ref: '#/components/schemas/NodeInput' }
+        - { type: object, required: [id, version], properties: { id: { type: string, format: uuid } } }
+    Assignment:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        teacher: { $ref: 'common.yaml#/components/schemas/PersonRef' }
+        courseId: { type: string, format: uuid }
+        sectionId: { type: string, format: uuid }
+        validFrom: { type: string, format: date }
+        validTo: { type: [string, 'null'], format: date }
+        version: { $ref: 'common.yaml#/components/schemas/Version' }
