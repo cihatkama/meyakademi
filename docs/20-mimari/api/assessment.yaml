@@ -11,7 +11,8 @@ paths:
       x-req: [REQ-SNV-01]
       x-errors: []
       x-unpaged: true
-      parameters: [ { name: examType, in: query, schema: { $ref: 'common.yaml#/components/schemas/ExamType' } } ]
+      description: 'Sınır: kurum yapısı; tanımlı sınav yapısı sürümleri (yılda birkaç sürüm).'
+      parameters: [ { name: examType,in: query, schema: { $ref: 'common.yaml#/components/schemas/ExamType' } } ]
       responses:
         '200': { description: Yapılar, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Blueprint' } } } } }
         default: { $ref: 'common.yaml#/components/responses/Problem' }
@@ -109,15 +110,16 @@ paths:
       x-req: [REQ-SNV-03, REQ-DEN-07]
       x-errors: []
       x-unpaged: true
+      description: 'Sınır: tek denemenin taslağı; satır sayısı en çok yapıdaki toplam soru sayısıdır (fazlası yükleme ve kayıtta reddedilir).'
       responses:
-        '200': { description: Taslak (yoksa rows boş), content: { application/json: { schema: { $ref: '#/components/schemas/KeyDraft' } } } }
+        '200': { description: Taslak (yoksa rows boş),content: { application/json: { schema: { $ref: '#/components/schemas/KeyDraft' } } } }
         default: { $ref: 'common.yaml#/components/responses/Problem' }
     post:
       operationId: uploadAnswerKey
       x-permission: assessment.answer-keys.manage
       x-scope: all; denetlenir
       x-req: [REQ-SNV-03, REQ-SNV-04, REQ-SNV-17, REQ-DEN-07]
-      x-errors: ['400 assessment.unreadable-file', '400 assessment.missing-column (mevcut taslak değişmez)', '409 assessment.results-published', '413 assessment.file-too-large', '415 assessment.unsupported-file']
+      x-errors: ['400 assessment.unreadable-file', '400 assessment.missing-column (mevcut taslak değişmez)', '400 assessment.too-many-rows (yapıdaki toplam soru sayısından fazla; mevcut taslak değişmez)','409 assessment.results-published', '413 assessment.file-too-large', '415 assessment.unsupported-file']
       requestBody: { required: true, content: { multipart/form-data: { schema: { type: object, required: [file], properties: { file: { type: string, format: binary } } } } } }
       responses:
         '200': { description: Satır hatalarıyla yeni taslak; dosya saklanmaz, content: { application/json: { schema: { $ref: '#/components/schemas/KeyDraft' } } } }
@@ -127,7 +129,7 @@ paths:
       x-permission: assessment.answer-keys.manage
       x-scope: all; denetlenir
       x-req: [REQ-SNV-03, REQ-DEN-07]
-      x-errors: ['409 assessment.results-published']
+      x-errors: ['400 assessment.too-many-rows', '409 assessment.results-published']
       requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/KeyDraft' } } } }
       responses:
         '200': { description: Yeniden doğrulanmış taslak, content: { application/json: { schema: { $ref: '#/components/schemas/KeyDraft' } } } }
@@ -149,8 +151,9 @@ paths:
       x-req: [REQ-SNV-17, REQ-DEN-07]
       x-errors: []
       x-unpaged: true
+      description: 'Sınır: tek denemenin soruları; en çok yapıdaki toplam soru sayısı.'
       responses:
-        '200': { description: Sorular, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Question' } } } } }
+        '200': { description: Sorular,content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Question' } } } } }
         default: { $ref: 'common.yaml#/components/responses/Problem' }
   /scan-formats:
     get:
@@ -160,8 +163,9 @@ paths:
       x-req: [REQ-SNV-05]
       x-errors: []
       x-unpaged: true
+      description: 'Sınır: kurum yapısı; tanımlı optik biçimler.'
       responses:
-        '200': { description: Tanımlar, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/ScanFormat' } } } } }
+        '200': { description: Tanımlar,content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/ScanFormat' } } } } }
         default: { $ref: 'common.yaml#/components/responses/Problem' }
     post:
       operationId: createScanFormat
@@ -390,8 +394,9 @@ paths:
       x-req: [REQ-SNV-15, REQ-DEN-02]
       x-errors: []
       x-unpaged: true
+      description: 'Sınır: tek yazılı sınavın notları; tek şubenin sınav tarihindeki öğrencileri.'
       responses:
-        '200': { description: Şubenin sınav tarihindeki son sınıf öğrencileri, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Grade' } } } } }
+        '200': { description: Şubenin sınav tarihindeki son sınıf öğrencileri,content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Grade' } } } } }
         default: { $ref: 'common.yaml#/components/responses/Problem' }
     put:
       operationId: saveWrittenGrades

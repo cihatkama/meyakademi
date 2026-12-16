@@ -6,7 +6,9 @@ Son güncelleme: 16.12.2026
 - A0: git deposu (dal: chore/proje-kurulumu), CLAUDE.md, 23 ajan dosyası, klasör yapısı.
 
 ## Sıradaki adım
-- K1 onaylandı (16.12.2026). Kararlar belgelere işleniyor, ardından A2 (tasarım).
+- K1 onaylandı. A2 (tasarım) belgeleri yazıldı ve commit edildi; K2 onayı bekleniyor (acik-sorular.md, K2-1..K2-10).
+- Onaydan sonra: K2 kararlarının belgelere işlenmesi, izlenebilirlik ve veri envanteri güncellemesi.
+- A3 öncesi: Node.js kurulumu, Docker Desktop çalışır durumda; A3 başında OpenAPI doğrulaması ve lisans kontrolü.
 - İstatistik örnekleri doğrulandı (670 kontrol, 0 hata); doğrulama betiği kalıcı değil, testler A4.3-A4.4'te yazılacak.
 
 ## Ortam

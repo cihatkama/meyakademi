@@ -2,7 +2,7 @@ openapi: 3.1.0
 info: { title: Analitik, version: '1' }
 servers: [ { url: /api/v1/analytics } ]
 security: [ { session: [] } ]
-# Tümünde yalnız yayınlanmış/düzeltilmiş sonuç kullanılır (item-preview hariç).
+# Tümünde yalnız yayınlanmış/düzeltilmiş sonuç kullanılır (item-preview hariç; hedef seçimi uçları sonuç kullanmaz).
 paths:
   /me/exams:
     get:
@@ -34,9 +34,10 @@ paths:
       x-req: [REQ-ANL-02]
       x-errors: []
       x-unpaged: true
+      description: 'Sınır: tek öğrencinin kayıtlı olduğu dönemde, istenen türde yapılan denemeler (deneme başına bir nokta).'
       parameters: [ { name: examType, in: query, required: true, schema: { $ref: 'common.yaml#/components/schemas/ExamType' } } ]
       responses:
-        '200': { description: Tarih sıralı, content: { application/json: { schema: { $ref: '#/components/schemas/Trend' } } } }
+        '200': { description: Tarih sıralı,content: { application/json: { schema: { $ref: '#/components/schemas/Trend' } } } }
         default: { $ref: 'common.yaml#/components/responses/Problem' }
   /me/outcomes:
     get:
@@ -45,10 +46,15 @@ paths:
       x-scope: own; denetlenir
       x-req: [REQ-ANL-07]
       x-errors: []
-      x-unpaged: true
-      parameters: [ { name: examId, in: query, required: true, description: Birden çok verilebilir; D ve S toplanır, schema: { type: array, items: { type: string, format: uuid }, maxItems: 20 } } ]
+      description: >
+        Sayfalıdır (kazanım sayısı müfredata bağlı, sınır yazılamıyor). Sıra ağaç ön sıralamasıdır (ders, sonra konu yolu kodları):
+        üst düğüm alt düğümlerinden önce, aynı veya önceki sayfadadır. totalCount düğüm sayısıdır. Ağacın tamamı için arayüz tüm sayfaları alır.
+      parameters:
+        - { name: examId, in: query, required: true, description: Birden çok verilebilir; D ve S toplanır, schema: { type: array, items: { type: string, format: uuid }, maxItems: 20 } }
+        - { $ref: 'common.yaml#/components/parameters/Page' }
+        - { $ref: 'common.yaml#/components/parameters/PageSize' }
       responses:
-        '200': { description: Düğümler, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Outcome' } } } } }
+        '200': { description: Düğümler, content: { application/json: { schema: { allOf: [ { $ref: 'common.yaml#/components/schemas/Paged' }, { properties: { items: { type: array, items: { $ref: '#/components/schemas/Outcome' } } } } ] } } } }
         default: { $ref: 'common.yaml#/components/responses/Problem' }
   /students/{studentId}/exams:
     parameters: [ { $ref: 'common.yaml#/components/parameters/StudentId' } ]
@@ -82,10 +88,55 @@ paths:
       x-req: [REQ-ANL-02, REQ-DEN-02]
       x-errors: []
       x-unpaged: true
+      description: 'Sınır: tek öğrencinin kayıtlı olduğu dönemde, istenen türde yapılan denemeler (deneme başına bir nokta).'
       parameters: [ { name: examType, in: query, required: true, schema: { $ref: 'common.yaml#/components/schemas/ExamType' } } ]
       responses:
-        '200': { description: Seri, content: { application/json: { schema: { $ref: '#/components/schemas/Trend' } } } }
+        '200': { description: Seri,content: { application/json: { schema: { $ref: '#/components/schemas/Trend' } } } }
         default: { $ref: 'common.yaml#/components/responses/Problem' }
+  /me/targets:
+    get:
+      operationId: listMyTargets
+      x-permission: analytics.student-targets.read-own
+      x-scope: own; denetlenir
+      x-req: [REQ-OGR-03, REQ-KIM-04]
+      x-errors: []
+      parameters: [ { $ref: 'common.yaml#/components/parameters/Page' }, { $ref: 'common.yaml#/components/parameters/PageSize' } ]
+      responses:
+        '200': { description: Etkin hedef seçimleri (eklenme sırasıyla), content: { application/json: { schema: { $ref: '#/components/schemas/StudentTargetPage' } } } }
+        default: { $ref: 'common.yaml#/components/responses/Problem' }
+  /students/{studentId}/targets:
+    parameters: [ { $ref: 'common.yaml#/components/parameters/StudentId' } ]
+    get:
+      operationId: listStudentTargets
+      x-permission: analytics.student-targets.read
+      x-scope: 'KY: all. REH: counseled. Denetlenir'
+      x-req: [REQ-OGR-03, REQ-KIM-04, REQ-DEN-02]
+      x-errors: []
+      parameters: [ { $ref: 'common.yaml#/components/parameters/Page' }, { $ref: 'common.yaml#/components/parameters/PageSize' } ]
+      responses:
+        '200': { description: Etkin hedef seçimleri (eklenme sırasıyla), content: { application/json: { schema: { $ref: '#/components/schemas/StudentTargetPage' } } } }
+        default: { $ref: 'common.yaml#/components/responses/Problem' }
+    post:
+      operationId: addStudentTarget
+      x-permission: analytics.student-targets.manage
+      x-scope: 'KY: all. REH: counseled. Değişiklik denetlenir'
+      x-req: [REQ-OGR-03]
+      x-errors: ['400 analytics.unknown-target-program', '400 analytics.inactive-target-program', '409 analytics.duplicate-target', '409 analytics.student-not-enrolled (ayrılmış veya anonimleştirilmiş)']
+      requestBody: { required: true, content: { application/json: { schema: { type: object, required: [targetProgramId], properties: { targetProgramId: { type: string, format: uuid } } } } } }
+      responses:
+        '201': { description: Eklendi, content: { application/json: { schema: { type: object, required: [id], properties: { id: { type: string, format: uuid } } } } } }
+        default: { $ref: 'common.yaml#/components/responses/Problem' }
+  /students/{studentId}/targets/{targetId}:
+    parameters:
+      - { $ref: 'common.yaml#/components/parameters/StudentId' }
+      - { name: targetId, in: path, required: true, description: Seçim kaydının id'si (targetProgramId değil), schema: { type: string, format: uuid } }
+    delete:
+      operationId: removeStudentTarget
+      x-permission: analytics.student-targets.manage
+      x-scope: 'KY: all. REH: counseled. Değişiklik denetlenir'
+      x-req: [REQ-OGR-03]
+      x-errors: []
+      responses: { '204': { description: Kaldırıldı (geçmişte kalır) }, default: { $ref: 'common.yaml#/components/responses/Problem' } }
   /exams/{examId}/sections/{sectionId}/report:
     parameters: [ { $ref: 'common.yaml#/components/parameters/ExamId' }, { $ref: 'common.yaml#/components/parameters/SectionId' } ]
     get:
@@ -126,8 +177,9 @@ paths:
       x-req: [REQ-ANL-08, REQ-ANL-09, REQ-ANL-10]
       x-errors: []
       x-unpaged: true
+      description: 'Sınır: tek denemenin yapısı; madde sayısı en çok yapıdaki toplam soru sayısı, güvenilirlik satırı en çok test sayısı.'
       responses:
-        '200': { description: Analiz, content: { application/json: { schema: { $ref: '#/components/schemas/ItemAnalysis' } } } }
+        '200': { description: Analiz,content: { application/json: { schema: { $ref: '#/components/schemas/ItemAnalysis' } } } }
         default: { $ref: 'common.yaml#/components/responses/Problem' }
   /exams/{examId}/item-preview:
     parameters: [ { $ref: 'common.yaml#/components/parameters/ExamId' } ]
@@ -138,8 +190,9 @@ paths:
       x-req: [REQ-ANL-08, REQ-ANL-09, REQ-SNV-17]
       x-errors: ['409 analytics.not-verified']
       x-unpaged: true
+      description: 'Sınır: tek denemenin yapısı; madde sayısı en çok yapıdaki toplam soru sayısı, güvenilirlik satırı en çok test sayısı.'
       responses:
-        '200': { description: Saklanmaz, content: { application/json: { schema: { $ref: '#/components/schemas/ItemAnalysis' } } } }
+        '200': { description: Saklanmaz,content: { application/json: { schema: { $ref: '#/components/schemas/ItemAnalysis' } } } }
         default: { $ref: 'common.yaml#/components/responses/Problem' }
   /exams/{examId}/recalculate:
     parameters: [ { $ref: 'common.yaml#/components/parameters/ExamId' } ]
@@ -309,6 +362,21 @@ components:
         maxScore: { type: [number, 'null'] }
         isCurrent: { type: boolean, readOnly: true }
         coefficients: { type: array, minItems: 1, items: { type: object, required: [examType, sectionCode, value], properties: { examType: { $ref: 'common.yaml#/components/schemas/ExamType' }, sectionCode: { type: string }, courseId: { type: [string, 'null'] }, value: { type: number } } } }
+    StudentTarget:
+      type: object
+      required: [id, targetProgramId, name, university, scoreType, isActive, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        targetProgramId: { type: string, format: uuid }
+        name: { type: string, description: Katalogdan okunur }
+        university: { type: string }
+        scoreType: { $ref: 'common.yaml#/components/schemas/ScoreType' }
+        isActive: { type: boolean, description: Katalogdaki hedef bölüm etkin mi; pasif olan mevcut seçimde kalır }
+        createdAt: { type: string, format: date-time }
+    StudentTargetPage:
+      allOf:
+        - { $ref: 'common.yaml#/components/schemas/Paged' }
+        - { properties: { items: { type: array, items: { $ref: '#/components/schemas/StudentTarget' } } } }
     TargetProgram:
       type: object
       required: [name, university, scoreType, years, isActive]

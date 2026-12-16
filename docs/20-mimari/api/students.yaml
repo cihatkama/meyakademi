@@ -30,10 +30,10 @@ paths:
       operationId: getMyStudentRecord
       x-permission: students.records.read-own
       x-scope: own
-      x-req: [REQ-KIM-04, REQ-OGR-03]
+      x-req: [REQ-KIM-04]
       x-errors: []
       responses:
-        '200': { description: Kendi kaydı ve hedefleri, content: { application/json: { schema: { $ref: '#/components/schemas/StudentDetail' } } } }
+        '200': { description: 'Kendi kaydı (hedefler analytics /me/targets)',content: { application/json: { schema: { $ref: '#/components/schemas/StudentDetail' } } } }
         default: { $ref: 'common.yaml#/components/responses/Problem' }
   /{id}:
     parameters: [ { $ref: 'common.yaml#/components/parameters/Id' } ]
@@ -44,7 +44,7 @@ paths:
       x-req: [REQ-OGR-01, REQ-OGR-06, REQ-KIM-04, REQ-DEN-02]
       x-errors: []
       responses:
-        '200': { description: 'Geçmişiyle kayıt (rehber atamaları yalnız KY; hedefler yalnız KY ve REH)', content: { application/json: { schema: { $ref: '#/components/schemas/StudentDetail' } } } }
+        '200': { description: 'Geçmişiyle kayıt (rehber atamaları yalnız KY; hedefler analytics /students/{studentId}/targets)', content: { application/json: { schema: { $ref: '#/components/schemas/StudentDetail' } } } }
         default: { $ref: 'common.yaml#/components/responses/Problem' }
     put:
       operationId: updateStudent
@@ -84,29 +84,6 @@ paths:
       x-errors: ['409 students.withdrawn', '400 students.invalid-withdrawal-date (kayıttan önce veya gelecekte)']
       requestBody: { required: true, content: { application/json: { schema: { type: object, required: [withdrawalDate, version], properties: { withdrawalDate: { type: string, format: date }, version: { $ref: 'common.yaml#/components/schemas/Version' } } } } } }
       responses: { '204': { description: Ayrıldı; students.student-left }, default: { $ref: 'common.yaml#/components/responses/Problem' } }
-  /{id}/targets:
-    parameters: [ { $ref: 'common.yaml#/components/parameters/Id' } ]
-    post:
-      operationId: addTarget
-      x-permission: students.targets.manage
-      x-scope: 'KY: all. REH: counseled'
-      x-req: [REQ-OGR-03]
-      x-errors: ['409 students.duplicate-target']
-      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/Target' } } } }
-      responses:
-        '201': { description: Eklendi, content: { application/json: { schema: { type: object, properties: { id: { type: string, format: uuid } } } } } }
-        default: { $ref: 'common.yaml#/components/responses/Problem' }
-  /{id}/targets/{targetId}:
-    parameters:
-      - { $ref: 'common.yaml#/components/parameters/Id' }
-      - { name: targetId, in: path, required: true, schema: { type: string, format: uuid } }
-    delete:
-      operationId: removeTarget
-      x-permission: students.targets.manage
-      x-scope: 'KY: all. REH: counseled'
-      x-req: [REQ-OGR-03]
-      x-errors: []
-      responses: { '204': { description: Kaldırıldı (geçmişte kalır) }, default: { $ref: 'common.yaml#/components/responses/Problem' } }
   /counselor-assignments:
     post:
       operationId: assignCounselor
@@ -184,8 +161,9 @@ paths:
       x-req: [REQ-KIM-05]
       x-errors: []
       x-unpaged: true
+      description: 'Sınır: kurum yapısı; yalnız etkin akademik yılın şubeleri (öğe başına bir şube).'
       responses:
-        '200': { description: Etkin yıl şubeleri, content: { application/json: { schema: { type: array, items: { type: object, properties: { sectionId: { type: string, format: uuid }, sectionName: { type: string }, studentsWithoutAccount: { type: integer } } } } } } }
+        '200': { description: Etkin yıl şubeleri,content: { application/json: { schema: { type: array, items: { type: object, properties: { sectionId: { type: string, format: uuid }, sectionName: { type: string }, studentsWithoutAccount: { type: integer } } } } } } }
         default: { $ref: 'common.yaml#/components/responses/Problem' }
   /accounts:
     post:
@@ -275,14 +253,6 @@ components:
         name: { type: string }
         validFrom: { type: string, format: date }
         validTo: { type: [string, 'null'], format: date }
-    Target:
-      type: object
-      required: [targetProgramId, programName, scoreType]
-      properties:
-        id: { type: string, format: uuid, readOnly: true }
-        targetProgramId: { type: string, format: uuid }
-        programName: { type: string, maxLength: 200 }
-        scoreType: { $ref: 'common.yaml#/components/schemas/ScoreType' }
     StudentDetail:
       allOf:
         - { $ref: '#/components/schemas/Student' }
@@ -290,7 +260,6 @@ components:
           properties:
             sectionHistory: { type: array, items: { $ref: '#/components/schemas/Membership' } }
             trackHistory: { type: array, items: { $ref: '#/components/schemas/Membership' } }
-            targets: { type: array, items: { $ref: '#/components/schemas/Target' } }
             counselorAssignments:
               type: array
               items: { type: object, properties: { id: { type: string }, counselor: { $ref: 'common.yaml#/components/schemas/PersonRef' }, validFrom: { type: string, format: date }, validTo: { type: [string, 'null'], format: date }, version: { type: string } } }

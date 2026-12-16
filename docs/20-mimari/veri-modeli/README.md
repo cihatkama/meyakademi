@@ -43,5 +43,6 @@ flowchart LR
   ac[academics: Section, Course, Track, Node] -. kimlik .-> st
   ac -. kimlik .-> as[assessment]
   st -. StudentId .-> as
+  st -. StudentId .-> an
   as -. ExamId, StudentId .-> an[analytics]
 ```

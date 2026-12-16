@@ -11,8 +11,9 @@ paths:
       x-req: [REQ-AKD-01]
       x-errors: []
       x-unpaged: true
+      description: 'Sınır: kurum yapısı; akademik yıl başına bir öğe (yılda bir artar).'
       responses:
-        '200': { description: Dönemleriyle yıllar, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Year' } } } } }
+        '200': { description: Dönemleriyle yıllar,content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Year' } } } } }
         default: { $ref: 'common.yaml#/components/responses/Problem' }
     post:
       operationId: createYear
@@ -51,8 +52,9 @@ paths:
       x-req: [REQ-AKD-02]
       x-errors: []
       x-unpaged: true
+      description: 'Sınır: migration verisi olan alanlar (dört öğe).'
       responses:
-        '200': { description: Alanlar, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Coded' } } } } }
+        '200': { description: Alanlar,content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Coded' } } } } }
         default: { $ref: 'common.yaml#/components/responses/Problem' }
   /sections:
     get:
@@ -62,7 +64,8 @@ paths:
       x-req: [REQ-AKD-03, REQ-KIM-04]
       x-errors: []
       x-unpaged: true
-      parameters: [ { name: academicYearId, in: query, description: Boşsa etkin yıl, schema: { type: string, format: uuid } } ]
+      description: 'Sınır: kurum yapısı; yalnız tek akademik yılın şubeleri.'
+      parameters: [ { name: academicYearId,in: query, description: Boşsa etkin yıl, schema: { type: string, format: uuid } } ]
       responses:
         '200': { description: Şubeler, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Section' } } } } }
         default: { $ref: 'common.yaml#/components/responses/Problem' }
@@ -94,8 +97,9 @@ paths:
       x-req: [REQ-AKD-04]
       x-errors: []
       x-unpaged: true
+      description: 'Sınır: kurum yapısı; kurumun tanımlı dersleri.'
       responses:
-        '200': { description: Dersler, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Course' } } } } }
+        '200': { description: Dersler,content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Course' } } } } }
         default: { $ref: 'common.yaml#/components/responses/Problem' }
     post:
       operationId: createCourse
@@ -126,8 +130,9 @@ paths:
       x-req: [REQ-AKD-05]
       x-errors: []
       x-unpaged: true
+      description: 'Sınır: tek dersin konu ve kazanım düğümleri (pasifler dahil); öngörü 1.000 altı, A5 veri setiyle doğrulanır.'
       responses:
-        '200': { description: Düz liste (parentId ile ağaç), content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Node' } } } } }
+        '200': { description: Düz liste (parentId ile ağaç),content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Node' } } } } }
         default: { $ref: 'common.yaml#/components/responses/Problem' }
     post:
       operationId: createNode

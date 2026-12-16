@@ -41,7 +41,7 @@ Hukukçuya iletilecek: H-01..H-11 (docs/50-guvenlik). Doğrulanacak mevzuat ve �
 | # | Konu | Geçici varsayım | Yanıt |
 |---|---|---|---|
 | K2-1 | Öğretmen ve rehber için TOTP kapatılabilir mi? (AS-05, V-10) | Zorunlu, kapatılamaz (güvenlik önerisi; V-10 güncellenir) | |
-| K2-2 | Öğrenciye yalnız cevap anahtarını gösteren ekran ilk sürümde olacak mı? (AS-06) | Karar bekliyor | |
+| K2-2 | Öğrenciye yalnız cevap anahtarını gösteren ekran ilk sürümde olacak mı? (AS-06) | Ayrı ekran ilk sürümde yok | |
 | K2-3 | Anonimleştirmede değiştirilemez denetim kaydındaki eski/yeni değerler ne olacak? | Kişisel değerler ayrı tabloda tutulup anonimleştirmede silinir (ADR-007); hukukçu onaylayacak | |
 | K2-4 | Yayından sonra eklenen öğrencinin anahtarı görmüş olma riski | Risk kabul edilir, kayıt karnede işaretlenir | |
 | K2-5 | Öğrenci kendi alanı dışındaki puan türünde de puan ve sıra alsın mı? (A-1, REQ-OGR-03 ile ilişkili) | Hayır: yalnız TYT ve alanının puan türü | |

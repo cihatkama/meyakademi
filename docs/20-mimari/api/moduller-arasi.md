@@ -7,7 +7,7 @@ ADR-002. İzinli yönler: mimari.md Bölüm 3.1. Tüm metotlar async ve `Cancell
 | Olay | Yayımlayan | Yük | Aboneler ve etki |
 |---|---|---|---|
 | `students.student-left.v1` | Students | `Guid StudentId, DateOnly WithdrawalDate` | Identity: hesap pasif, oturumlar silinir |
-| `students.student-anonymized.v1` | Students | `Guid StudentId` | Identity, Assessment, Audit: ilgili veri modeli belgeleri |
+| `students.student-anonymized.v1` | Students | `Guid StudentId` | Identity, Assessment, Analytics, Audit: ilgili veri modeli belgeleri |
 | `assessment.results-published.v1` | Assessment | `Guid ExamId` | Analytics: deneme (ve eşli deneme) hesaplanır |
 | `assessment.results-corrected.v1` | Assessment | `Guid ExamId, Guid CorrectionId, IReadOnlyList<Guid> StudentIds` (boş: tümü) | Analytics: deneme baştan hesaplanır |
 
@@ -27,6 +27,9 @@ interface IAccountProvisioning {
     Task<IReadOnlyList<ProvisionedAccount>> CreateStudentAccountsAsync(IReadOnlyList<StudentAccountRequest> requests);
     // StudentAccountRequest(Guid StudentId, string StudentNumber)
     // ProvisionedAccount(Guid StudentId, Guid UserId, string UserName, string TemporaryPassword); var olan hesap atlanır
+    Task DeactivateAsync(Guid studentId);
+    // Ayrılışta Students senkron çağırır (M-13): hesabı pasifleştirir, oturumları siler.
+    // Yinelenebilir; hesap yoksa veya zaten pasifse işlem yapmaz. students.student-left yedektir.
 }
 
 // Academics.Contracts
@@ -45,12 +48,11 @@ interface ITeachingScopeQueries {
 
 // Students.Contracts
 interface IStudentQueries {
-    Task<IReadOnlyList<StudentRef>> GetAsync(IReadOnlyCollection<Guid> ids);          // (Id, Number, FirstName, LastName, Type, IsAnonymized)
+    Task<IReadOnlyList<StudentRef>> GetAsync(IReadOnlyCollection<Guid> ids);          // (Id, Number, FirstName, LastName, Type, IsWithdrawn, IsAnonymized)
     Task<IReadOnlyList<StudentAtDate>> GetAtAsync(IReadOnlyCollection<Guid> ids, DateOnly date); // (StudentId, SectionId, TrackId, Type)
     Task<IReadOnlyList<StudentAtDate>> GetEnrolledAsync(DateOnly date, IReadOnlyCollection<Guid>? trackIds);
     Task<IReadOnlyList<StudentNumberMatch>> FindByNumbersAsync(IReadOnlyCollection<string> numbers); // (Number, StudentId)
     Task<IReadOnlyList<Guid>> GetCounseledStudentIdsAsync(Guid counselorUserId, DateOnly date);
-    Task<IReadOnlyList<TargetRef>> GetTargetsAsync(Guid studentId);                   // (TargetProgramId, ProgramName, ScoreType)
 }
 
 // Assessment.Contracts
@@ -61,7 +63,11 @@ interface IResultSystemQueries {
     // düzeltme bilgisi. Yalnız yayınlanmış/düzeltilmiş.
 }
 interface IExamPreviewQueries {   // madde analizi önizlemesi; yalnız ÖDS, Verified
-    Task<ExamComputationInput> GetVerifiedExamAsync(Guid examId);
+    Task<ExamPreviewResult> GetVerifiedExamAsync(Guid examId);
+    // ExamPreviewResult(ExamPreviewStatus Status, ExamComputationInput? Exam); Exam yalnız Ok iken dolu.
+    // ExamPreviewStatus { Ok, NotFound, NotVerified }
+    // NotFound: deneme yok veya kullanıcıda assessment.answer-keys.manage yok (önce denetlenir) -> 404.
+    // NotVerified: deneme var, ResultStatus Verified değil (boş dahil) -> 409 analytics.not-verified.
 }
 
 // Analytics.Contracts (Reporting kullanır; kapsam ve gizleme Analytics'te)

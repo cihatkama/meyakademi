@@ -1,6 +1,6 @@
 # Analitik (`analytics`)
 
-REQ-ANL-01..11. Formül, yuvarlama ve parametreler: `docs/10-analiz/istatistik-tanimlari.md`. Ortak kurallar: [README](README.md).
+REQ-ANL-01..11, REQ-OGR-03. Formül, yuvarlama ve parametreler: `docs/10-analiz/istatistik-tanimlari.md`. Ortak kurallar: [README](README.md).
 
 ## Girilen veri
 
@@ -10,6 +10,9 @@ REQ-ANL-01..11. Formül, yuvarlama ve parametreler: `docs/10-analiz/istatistik-t
 | `Coefficients` | `SetId` FK, `ExamType`, `SectionCode`, `CourseId?`, `Value decimal(9,4)` | |
 | `TargetPrograms` v | `Name`, `University`, `ScoreType`, `IsActive` | |
 | `TargetProgramYears` v | `TargetProgramId` FK, `Year`, `Source`, `TargetScore decimal(9,3)`, `SectionTargets?` (JSON) | (`TargetProgramId`, `Year`) benzersiz. En yeni yıl kullanılır. |
+| `StudentTargets` | `StudentId →students`, `TargetProgramId` FK, `CreatedByUserId →iam`, `CreatedAt`, `RemovedAt?` | Etkin satırda (`StudentId`, `TargetProgramId`) benzersiz (filtreli indeks). |
+
+`StudentTargets` (ADR-012): ad ve puan türü kopyalanmaz, katalogdan okunur. Kaldırma `RemovedAt` yazar; satır geçmişte kalır. `IsActive=0` hedef bölüm yeni seçimde reddedilir, mevcut seçimde kalır. Ayrılmış veya anonimleştirilmiş öğrenciye eklenmez. Varlık `IAuditedEntity`'dir (`SubjectStudentId` = `StudentId`). `students.student-anonymized` gelince öğrencinin tüm satırları (kaldırılanlar dahil) silinir. Veri dökümünde (`IPersonalDataExporter`) seçimler döner.
 
 ## Okuma modeli (yeniden üretilebilir; deneme bazında silinip baştan yazılır)
 
@@ -28,4 +31,4 @@ REQ-ANL-01..11. Formül, yuvarlama ve parametreler: `docs/10-analiz/istatistik-t
 - Puan, hesaplandığı katsayı setini korur. Yeni set, ancak yeniden hesaplama isteğiyle uygulanır.
 - Sonuç olayı gelince `Pending` yapılır, `IResultSystemQueries`'ten okunup tek işlemde yazılır. İşlem sıradan bağımsız ve yinelenebilirdir.
 - AYT/YDT yayınlanınca veya eşli TYT düzeltilince eşli denemenin puanı da hesaplanır.
-- Ad ve numara tutulmaz. Anonimleştirmede işlem gerekmez.
+- Ad ve numara tutulmaz. Anonimleştirmede okuma modelinde işlem gerekmez (hedef seçimleri silinir, yukarıda).

@@ -56,7 +56,6 @@ SY SystemAdministrator · KY InstitutionAdministrator · ÖDS AssessmentOfficer 
 | students.records.read | | x | x | x | x | |
 | students.records.read-own | | | | | | x |
 | students.records.manage | | x | | | | |
-| students.targets.manage | | x | | x | | |
 | students.accounts.provision | x | | | | | |
 | students.retention.manage | | x | | | | |
 | students.personal-data.export | | x | | | | |
@@ -81,6 +80,9 @@ SY SystemAdministrator · KY InstitutionAdministrator · ÖDS AssessmentOfficer 
 | analytics.reference.read | | x | x | x | | |
 | analytics.reference.manage | | | x | | | |
 | analytics.computations.run | | | x | | | |
+| analytics.student-targets.read | | x | | x | | |
+| analytics.student-targets.read-own | | | | | | x |
+| analytics.student-targets.manage | | x | | x | | |
 | reporting.report-cards.export | | x | x | x | x | |
 | reporting.report-cards.export-own | | | | | | x |
 | reporting.section-reports.export | | x | x | x | x | |
