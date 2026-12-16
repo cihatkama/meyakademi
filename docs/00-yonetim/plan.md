@@ -2,8 +2,8 @@
 
 | Aşama | İçerik | Kapı | Durum |
 |---|---|---|---|
-| A0 | Kurulum | Açık soruların yanıtlanması | Yanıt bekleniyor |
-| A1 | Analiz | K1 (ürün sahibi) | Başlamadı |
+| A0 | Kurulum | Açık soruların yanıtlanması | Tamamlandı |
+| A1 | Analiz | K1 (ürün sahibi) | Devam ediyor |
 | A2 | Tasarım | K2 (ürün sahibi) | Başlamadı |
 | A3 | Yürüyen iskelet | K3 (mimar, QA lideri) | Başlamadı |
 | A4.1 | Kimlik ve Denetim | K4 (ürün sahibi) | Başlamadı |

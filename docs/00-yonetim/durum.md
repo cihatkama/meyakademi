@@ -6,7 +6,7 @@ Son güncelleme: 16.12.2026
 - A0: git deposu (dal: chore/proje-kurulumu), CLAUDE.md, 23 ajan dosyası, klasör yapısı.
 
 ## Sıradaki adım
-- acik-sorular.md içindeki sorular yanıtlanınca A1 (analiz).
+- A1 (analiz) sürüyor: is-analisti, olcme-degerlendirme-analisti, ardından ux-tasarimcisi ve guvenlik-kvkk-uzmani. Sonra K1 onayı.
 
 ## Ortam
 - Var: .NET SDK 10.0.403, Docker 29.9.2, Docker Compose 5.6.1, sqlcmd.
