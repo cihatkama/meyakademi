@@ -1,0 +1,72 @@
+# CI platformu henuz onaylanmadi; GitHub Actions varsayimdir. Adimlarin mantigi deploy/pipeline altindadir.
+# Bu is akisi dagitim yapmaz ve sir kullanmaz. Ayrinti: docs/60-isletim/ci.md
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+  DOTNET_NOLOGO: "1"
+
+jobs:
+  build-test:
+    name: Derleme ve test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: global.json
+
+      - name: M-11 SQL tasima denetimi
+        run: ./deploy/pipeline/ci.ps1 -Step Transport
+
+      - name: Paket geri yukleme
+        run: ./deploy/pipeline/ci.ps1 -Step Restore
+
+      - name: Bicim denetimi
+        run: ./deploy/pipeline/ci.ps1 -Step Format
+
+      - name: Derleme (uyari = hata)
+        run: ./deploy/pipeline/ci.ps1 -Step Build
+
+      - name: Bagimlilik acigi denetimi
+        run: ./deploy/pipeline/ci.ps1 -Step Vulnerabilities
+
+      # Testcontainers SQL Server imajini indirir ve EULA'yi kabul eder.
+      # Test ve CI konteynerleri icin urun sahibi onayi: 17.12.2026 (canli ortam haric).
+      - name: Testler (mimari, birim, entegrasyon)
+        run: ./deploy/pipeline/ci.ps1 -Step Test
+
+  secret-scan:
+    name: Sir taramasi
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: gitleaks
+        run: ./deploy/pipeline/ci.ps1 -Step Secrets -AllowImagePull
