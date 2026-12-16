@@ -1,6 +1,6 @@
 # MVP gereksinimleri
 
-A1-01, A1-05 · 16.12.2026 · Durum: K1 kararları (K1-1..K1-10) işlendi; D maddeleri açık
+A1-01, A1-05 · 16.12.2026 · Durum: K1 (K1-1..K1-10) ve K2 (K2-1..K2-8, K2-10) kararları işlendi; D maddeleri açık
 
 Kaynaklar: `docs/surec-tanimi.md` (Bölüm 1 ve 5), `docs/00-yonetim/acik-sorular.md` (onaylı yanıtlar ve K1 kararları), `docs/50-guvenlik/veri-envanteri-ve-ilk-analiz.md` (B-01..B-06).
 Hikâye ve kabul ölçütleri: `kullanici-hikayeleri.md`. Terimler: `sozluk.md`. Formüller: `istatistik-tanimlari.md`.
@@ -11,8 +11,8 @@ Hikâye ve kabul ölçütleri: `kullanici-hikayeleri.md`. Terimler: `sozluk.md`.
 
 | Kısaltma | Rol | Sorumluluk |
 |---|---|---|
-| SY | Sistem yöneticisi | Hesap, rol, teknik ayarlar |
-| KY | Kurum yöneticisi | Akademik yapı, atamalar, öğrenci kayıtları, kurum raporları |
+| SY | Sistem yöneticisi | Personel hesapları ve rolleri, teknik ayarlar |
+| KY | Kurum yöneticisi | Akademik yapı, atamalar, öğrenci kayıtları ve hesapları, iki kişi onayı, kurum raporları |
 | ÖDS | Ölçme-değerlendirme sorumlusu | Deneme, cevap anahtarı, aktarım, yayın, düzeltme, katsayılar |
 | REH | Rehber öğretmen | Sorumlu olduğu öğrencilerin takibi ve hedefleri |
 | ÖĞT | Öğretmen | Atandığı ders ve şubelerin sonuçları, yazılı notları |
@@ -28,10 +28,11 @@ Süreç tanımında belirtilmeyen hücreler öneridir [V-02].
 
 | İşlem | SY | KY | ÖDS | REH | ÖĞT | ÖĞR |
 |---|---|---|---|---|---|---|
-| Kullanıcı, rol, parola sıfırlama | Y | - | - | - | - | - |
+| Personel hesabı, rol, parola sıfırlama (K2-8; onay: REQ-KIM-11) | Y | Onaylar | - | - | - | - |
+| Öğrenci hesabı açma, parola sıfırlama, pasifleştirme (K2-8) | - | Y | - | - | - | - |
 | Denetim: oturum ve yetki olayları | O | O | - | - | - | - |
 | Denetim: veri görüntüleme ve değişiklik | - | O | - | - | - | - |
-| İkinci etken sıfırlama ve yedek kod verme | Y | - | - | - | - | - |
+| İkinci etken sıfırlama ve yedek kod verme (onay: REQ-KIM-11) | Y | Onaylar | - | - | - | - |
 | Saklama süresi ayarı ve imha tutanağı [V-12] | - | Y | - | - | - | - |
 | İlgili kişi başvurusu için öğrenci veri dökümü | - | Y | - | - | - | - |
 | Akademik yıl, alan, şube, ders, atamalar | - | Y | O | O | O (ş) | - |
@@ -88,12 +89,13 @@ Süreç tanımında belirtilmeyen hücreler öneridir [V-02].
 | REQ-KIM-02 | Altı rol ve rollere bağlı izinler tanımlıdır (Bölüm 2). |
 | REQ-KIM-03 | Her işlem sunucuda yetki kontrolünden geçer; izin verilmeyen her şey reddedilir. |
 | REQ-KIM-04 | ÖĞT, REH ve ÖĞR erişimi kayıt düzeyinde kapsamla sınırlıdır. |
-| REQ-KIM-05 | SY hesap açar, rol atar, hesabı pasifleştirir; hesap silinmez. İçe aktarılan öğrenciler için toplu hesap açılabilir [V-06]. |
+| REQ-KIM-05 | SY yalnız personel hesaplarını açar, rol atar, pasifleştirir. Öğrenci hesaplarını KY açar ve pasifleştirir; içe aktarılan öğrenciler için toplu hesap açabilir (K2-8) [V-06]. Hesap silinmez. |
 | REQ-KIM-06 | Parola kuralı uygulanır. Hatalı girişte hesap başına kademeli gecikme ve IP başına hız sınırı uygulanır; sabit süreli hesap kilidi yoktur. Değerler ayarlanabilir (B-02). |
 | REQ-KIM-07 | Oturum kapatılabilir, hareketsizlikte sona erer; pasifleştirilen hesabın oturumu geçersiz olur. |
-| REQ-KIM-08 | Geçici parola ilk girişte değiştirilir; parolayı SY sıfırlar [V-06]. |
-| REQ-KIM-09 | Personel girişinde TOTP ile ikinci etken istenir. SY, KY, ÖDS için zorunludur ve kapatılamaz; REH ve ÖĞT için ayarlanabilir, varsayılanı açıktır [V-10]. Yedek kodları ve sıfırlamayı SY verir (B-01, K1-7). |
+| REQ-KIM-08 | Geçici parola ilk girişte değiştirilir. Personel parolasını SY, öğrenci parolasını KY sıfırlar (K2-8) [V-06]. |
+| REQ-KIM-09 | Personel girişinde TOTP ile ikinci etken istenir. SY, KY, ÖDS, REH, ÖĞT için zorunludur ve kapatılamaz (K2-1). Yedek kodları ve sıfırlamayı SY verir (B-01, K1-7); REQ-KIM-11 kapsamındaki hesaplarda KY onayı gerekir. |
 | REQ-KIM-10 | Parolalar yalnızca PBKDF2 veya Argon2id özetiyle saklanır; sızmış parola listesinde bulunan parola kabul edilmez (B-02). |
+| REQ-KIM-11 | Öğrenci verisi gören personel rolünün (KY, ÖDS, REH, ÖĞT) atanması ve bu rolü taşıyan hesabın parola veya ikinci etken sıfırlaması (yedek kod verme dahil) iki kişi onayı ister: SY ister, KY onaylar. Onaylanmadan hiçbir değişiklik uygulanmaz, geçici parola veya kod üretilmez. KY kendisiyle ilgili isteği onaylayamaz. İstek, onay ve ret denetime yazılır (K2-10, M-01). |
 
 ### Denetim (DEN)
 
@@ -106,7 +108,7 @@ Süreç tanımında belirtilmeyen hücreler öneridir [V-02].
 | REQ-DEN-05 | Yetkili rol kayıtları kullanıcı, tarih, işlem ve öğrenciye göre süzer. |
 | REQ-DEN-06 | Saklama süresi ayarlanabilir [D-09]. |
 | REQ-DEN-07 | Cevap anahtarının her görüntülenmesi, indirilmesi ve değiştirilmesi kaydedilir (B-04). |
-| REQ-DEN-08 | Zamanlanmış iş, saklama süresi dolan öğrencinin kişisel alanlarını anonimleştirir, kurum istatistiğini korur ve imha tutanağı oluşturur. Süre tanımlanmamışsa iş veri değiştirmez (B-06) [D-09]. |
+| REQ-DEN-08 | Zamanlanmış iş, saklama süresi dolan öğrencinin kişisel alanlarını anonimleştirir, kurum istatistiğini korur ve imha tutanağı oluşturur. Süre tanımlanmamışsa iş veri değiştirmez (B-06) [D-09]. Denetim kaydındaki kişisel değerler ayrı tutulur ve anonimleştirmede silinir (K2-3, ADR-007); hukukçu onayı bekliyor [D-09]. |
 | REQ-DEN-09 | KY, ilgili kişi başvurusu için bir öğrenciye ait verilerin dökümünü alır (B-06) [D-12]. |
 
 ### Akademik Yapı (AKD)
@@ -127,7 +129,7 @@ Süreç tanımında belirtilmeyen hücreler öneridir [V-02].
 |---|---|
 | REQ-OGR-01 | Öğrenci kaydı en az kurum içi öğrenci numarası, ad, soyad, tür, alan, şube ve durum içerir; ek alanlar amaç gösterilmeden eklenmez. İlk sürümde T.C. kimlik no, doğum tarihi ve iletişim bilgisi işlenmez; içe aktarılan dosyadaki bu sütunlar okunmaz ve saklanmaz (K1-6) [D-09] [D-10]. |
 | REQ-OGR-02 | Öğrenci türü "son sınıf" veya "mezun" olur [D-01]. |
-| REQ-OGR-03 | Öğrenciye bir veya daha çok hedef bölüm ve puan türü atanır. |
+| REQ-OGR-03 | Öğrenciye bir veya daha çok hedef bölüm ve puan türü atanır. Hedefin puan türü öğrencinin alanından farklı olabilir; bu türde puan ve sıra üretilmez (K2-5). |
 | REQ-OGR-04 | Excel/CSV içe aktarma, kaydetmeden önce önizleme ve satır bazında hata raporu verir. |
 | REQ-OGR-05 | Aynı dosyanın yeniden yüklenmesi çift kayıt oluşturmaz; eşleştirme anahtarı öğrenci numarasıdır [V-07]. Yeniden içe aktarma kayıtlı öğrencinin bilgisini güncellemez; farklı satır "Farklı" olarak gösterilir (K1-9). |
 | REQ-OGR-06 | Alan ve şube değişikliği geçerlilik tarihiyle, geçmiş korunarak yapılır. |
@@ -155,8 +157,8 @@ Süreç tanımında belirtilmeyen hücreler öneridir [V-02].
 | REQ-SNV-13 | Yayınlanan sonucun her değişikliği gerekçe, kullanıcı ve eski/yeni değerle saklanır; eşzamanlı düzenleme sessizce üzerine yazmaz. |
 | REQ-SNV-14 | Soru iptali veya anahtar düzeltmesinde etkilenen sonuçlar ve istatistikler yeniden hesaplanır. İptal soru hesaptan çıkar (K1-4) [D-03]. |
 | REQ-SNV-15 | Ders yazılı notu basit giriş olarak tutulur; dönem ortalaması veya geçme hesabı yapılmaz [D-08]. |
-| REQ-SNV-16 | Yayından sonra eksik öğrenci sonucu düzeltme akışıyla eklenebilir. |
-| REQ-SNV-17 | Yayından önce cevap anahtarına yalnızca ÖDS erişir; KY erişmez (B-04, K1-7). ÖĞR anahtarı ÖDS'nin açtığı tarihten sonra görür [V-13]. Yüklenen anahtar dosyası saklanmaz. |
+| REQ-SNV-16 | Yayından sonra eksik öğrenci sonucu düzeltme akışıyla eklenebilir. Öğrencinin anahtarı görmüş olma riski kabul edilir; sonradan eklenen kayıt karnede işaretlenir (K2-4). |
+| REQ-SNV-17 | Yayından önce cevap anahtarına yalnızca ÖDS erişir; KY erişmez (B-04, K1-7). ÖĞR anahtara ÖDS'nin açtığı tarihten sonra erişebilir [V-13]; ilk sürümde yalnız anahtarı gösteren ayrı öğrenci ekranı yoktur (K2-2). Yüklenen anahtar dosyası saklanmaz. |
 | REQ-SNV-18 | Denemeye beklenen öğrenciler: TYT için sınav tarihinde kayıtlı herkes; AYT ve YDT için sınav tarihinde kayıtlı ve alanı denemenin kapsamında olanlar. "Girmedi" bu listeye göre belirlenir (K1-9). |
 
 ### Analitik (ANL)
@@ -165,8 +167,8 @@ Süreç tanımında belirtilmeyen hücreler öneridir [V-02].
 |---|---|
 | REQ-ANL-01 | Ders ve test bazında doğru, yanlış, boş, net gösterilir. |
 | REQ-ANL-02 | Net gelişimi aynı sınav türündeki denemeler arasında zaman sırasıyla gösterilir. |
-| REQ-ANL-03 | Tahmini puan, ÖDS'nin yıl ve kaynak belirterek girdiği katsayılarla hesaplanır ve her yerde "tahmini" ibaresiyle gösterilir [D-06]. İptal soru varsa net, `istatistik-tanimlari.md` Bölüm 8'e göre ölçeklenir (K1-4). Katsayı seti yoksa "katsayı tanımlı değil" gösterilir. |
-| REQ-ANL-04 | Şube ve kurum ortalaması ve sıralaması verilir; öğrenciye başkasının adı ve sonucu gösterilmez. Mezun ve son sınıf birlikte sıralanır, türe göre süzülebilir [V-09]. TYT sıralaması genel, AYT sıralaması puan türüne göredir (K1-2). |
+| REQ-ANL-03 | Tahmini puan, ÖDS'nin yıl ve kaynak belirterek girdiği katsayılarla hesaplanır ve her yerde "tahmini" ibaresiyle gösterilir [D-06]. Puan yalnız TYT ve öğrencinin alanının puan türünde verilir; farklı türdeki hedef için uzaklık hesaplanmaz, nedeni gösterilir (K2-5). İptal soru varsa net, `istatistik-tanimlari.md` Bölüm 8'e göre ölçeklenir (K1-4). Katsayı seti yoksa "katsayı tanımlı değil" gösterilir. |
+| REQ-ANL-04 | Şube ve kurum ortalaması ve sıralaması verilir; öğrenciye başkasının adı ve sonucu gösterilmez. Mezun ve son sınıf birlikte sıralanır, türe göre süzülebilir [V-09]. TYT sıralaması genel, AYT sıralaması puan türüne göredir (K1-2). Öğrenci yalnız TYT ve alanının puan türünde sıra alır (K2-5); dil alanı öğrencisi AYT'ye girse de AYT'de sıralanmaz (K2-6); türe göre süzme sırayı yeniden numaralamaz (K2-7). |
 | REQ-ANL-05 | Grup 10 kişiden küçükse öğrenciye grup istatistiği ve grup içi sırası gösterilmez; eşik ayarlanabilir. Kurum ile şube katılımcı farkı 1 ile eşik−1 arasındaysa şube istatistiği de gizlenir (K1-4). |
 | REQ-ANL-06 | Hedefe uzaklık, ÖDS'nin yıl ve kaynakla girdiği hedef bölüm verisine göre gösterilir [V-08] [D-11]. |
 | REQ-ANL-07 | Konu ve kazanım başarısı gösterilir. |
@@ -230,15 +232,15 @@ Hukukçuya iletilecek H-01..H-11 maddeleri güvenlik analizinde açıktır.
 | No | Varsayım |
 |---|---|
 | V-01 | Bir kullanıcı birden fazla role sahip olabilir; yetkiler birleşir. |
-| V-02 | Matristeki dağılım geçerlidir. Özellikle: SY öğrenci verisi ve sonucu görmez; yayınlama ve düzeltmeyi ÖDS yapar, ikinci onaylayan yoktur. |
+| V-02 | Matristeki dağılım geçerlidir. Özellikle: SY öğrenci verisi ve sonucu görmez (öğrenci hesapları KY'dedir, K2-8; dolaylı erişim REQ-KIM-11 ile sınırlanır, K2-10); yayınlama ve düzeltmeyi ÖDS yapar, ikinci onaylayan yoktur. |
 | V-03 | Öğretmen yalnızca kendi dersine eşlenen sonuçları görür; toplam net ve sıralamayı görmez. |
 | V-04 | Uygulama içi itiraz ekranı MVP'de yoktur. |
 | V-05 | Mezun öğrenci bir şubeye bağlıdır. |
-| V-06 | Öğrenci kullanıcı adı öğrenci numarasından türetilir; e-posta zorunlu değildir; geçici parolayı SY dağıtır. |
+| V-06 | Öğrenci kullanıcı adı öğrenci numarasından türetilir; e-posta zorunlu değildir; geçici parolayı KY dağıtır (K2-8). |
 | V-07 | Öğrenci numarası kurum içinde benzersizdir, yeniden kullanılmaz ve optik formda kodlanır. |
 | V-08 | Hedefe uzaklık, tahmini puan ile hedef bölümün girilen taban puanı arasındaki farktır (formül istatistik tanımında). |
 | V-09 | Türe göre süzme yalnızca personel ekranlarındadır; öğrenciye süzme seçeneği açılmaz. |
-| V-10 | "Personel için TOTP" (K1-7) ile B-01 birlikte şöyle uygulanır: REH ve ÖĞT için varsayılan açık, ayarla kapatılabilir. |
+| V-10 | K2-1 ile karara bağlandı: TOTP REH ve ÖĞT dahil tüm personel için zorunludur, kapatılamaz. |
 | V-11 | Mezun kaydı yasağı (K1-1) bir sistem ayarıyla uygulanır; sentetik veri ortamlarında açılabilir. |
 | V-12 | Saklama süresi ayarını ve imha tutanağını KY yönetir. |
 | V-13 | Anahtarın öğrenciye açılış tarihi yayından önce olamaz; tarih girilmemişse öğrenci anahtarı görmez. |

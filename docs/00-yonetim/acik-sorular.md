@@ -50,3 +50,11 @@ Hukukçuya iletilecek: H-01..H-11 (docs/50-guvenlik). Doğrulanacak mevzuat ve �
 | K2-8 | Geçici parola listesini sistem yöneticisi dağıtırsa öğrenci adı ve numarasını görür (V-02 ile V-06/B-09 çelişkisi) | Öğrenci hesabı açma ve parola sıfırlama kurum yöneticisine geçer; sistem yöneticisi yalnız personel hesaplarını yönetir | Onaylandı (16.12.2026) |
 | K2-9 | Kurumun alan adı ve sertifika kaynağı; kurum dışı yedeğin hedefi (H-06) | Bilgi bekleniyor, A3'ü engellemez | Bilgi bekleniyor |
 | K2-10 | Sistem yöneticisi rol atayarak veya parola sıfırlayarak öğrenci verisine dolaylı erişebiliyor (M-01, yüksek) | Öğrenci verisi gören rollerin atanması ve sıfırlamaları iki kişi onayıyla (sistem yöneticisi ister, kurum yöneticisi onaylar) | Onaylandı (16.12.2026) |
+
+## A4.1 (Kimlik) öncesi kapanacaklar
+
+- REQ-KIM-11: onaylanan personel sıfırlamasında geçici parolayı kim görür? (Öneri: yalnız onaylayan kurum yöneticisi; sistem yöneticisi görmez.)
+- Tek kurum yöneticisi varken kendi sıfırlaması ve ilk atama nasıl onaylanır?
+- Pasif hesabın yeniden açılması iki kişi onayına tabi mi?
+- K2-4 işareti öğrenciye de gösterilsin mi? (Taslak: yalnız personel.)
+- API, mimari ve ekran akışları REQ-KIM-11 ve K2-8'e göre güncellenecek (students.yaml'da "K2-8 açık" notu duruyor).

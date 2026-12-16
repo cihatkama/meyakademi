@@ -25,25 +25,42 @@ Gereksinim: REQ-KIM-09, REQ-KIM-10
 
 | No | Verilen | Eğer | O zaman |
 |---|---|---|---|
-| 1 | SY, KY veya ÖDS hesabı, TOTP kaydı yok | doğru parolayla giriş yapılırsa | TOTP kaydı tamamlanmadan hiçbir veri uç noktası açılmaz |
+| 1 | SY, KY, ÖDS, REH veya ÖĞT hesabı, TOTP kaydı yok | doğru parolayla giriş yapılırsa | TOTP kaydı tamamlanmadan hiçbir veri uç noktası açılmaz |
 | 2 | TOTP kayıtlı personel | parola doğru, kod yanlış veya boşsa | oturum açılmaz |
-| 3 | REH ve ÖĞT için ayar varsayılan durumda | ÖĞT giriş yaparsa | TOTP istenir; ayar kapatılırsa istenmez, SY, KY, ÖDS için istenmeye devam eder |
+| 3 | TOTP kayıtlı REH ve ÖĞT (K2-1) | TOTP'yi kapatma ayar veya API ile denenirse | kapatılamaz; sonraki girişte TOTP yine istenir |
 | 4 | SY'nin verdiği yedek kod | kod ikinci kez kullanılırsa | reddedilir |
 | 5 | Sızmış parola listesindeki bir parola | yeni parola olarak belirlenirse | reddedilir |
 | 6 | Kayıtlı hesaplar | saklanan parola alanı incelenirse | düz metin yoktur, PBKDF2 veya Argon2id özeti vardır |
 
 ### HK-KIM-02 Hesap ve rol yönetimi
-SY olarak hesapları ve rolleri yönetmek istiyorum.
+SY olarak personel hesaplarını, KY olarak öğrenci hesaplarını yönetmek istiyorum (K2-8).
 Gereksinim: REQ-KIM-02, REQ-KIM-05, REQ-KIM-08
 
 | No | Verilen | Eğer | O zaman |
 |---|---|---|---|
-| 1 | Altı rol tanımlı | SY bir kullanıcıya ÖĞT ve REH rolü atarsa | kullanıcı iki rolün izinlerinin birleşimine sahip olur |
-| 2 | Açık oturumu olan kullanıcı | SY hesabı pasifleştirirse | sonraki isteği reddedilir, hesap ve geçmişi silinmez |
-| 3 | Hesabı olmayan içe aktarılmış öğrenciler | SY toplu hesap açarsa | her öğrenciye tek hesap ve geçici parola üretilir |
+| 1 | Altı rol tanımlı | SY bir personele ÖĞT ve REH rolü ister ve KY onaylarsa | kullanıcı iki rolün izinlerinin birleşimine sahip olur |
+| 2 | Açık oturumu olan personel | SY hesabı pasifleştirirse | sonraki isteği reddedilir, hesap ve geçmişi silinmez |
+| 3 | Hesabı olmayan içe aktarılmış öğrenciler | KY toplu hesap açarsa | her öğrenciye tek hesap ve geçici parola üretilir |
 | 4 | Geçici parolalı hesap | ilk giriş yapılırsa | parola değiştirilmeden başka hiçbir işlem yapılamaz |
 | 5 | Parolasını belirlemiş etkin bir hesap | parola sıfırlama yetkisi olan kullanıcı parolayı sıfırlarsa | yeni geçici parola üretilir, eski parolayla giriş reddedilir, geçici parolayla ilk girişte 4 numaralı ölçüt uygulanır |
 | 6 | Parola sıfırlama yetkisi olmayan bir kullanıcı | başka bir hesabın parolasını doğrudan API'den sıfırlamayı denerse | reddedilir, geçici parola dönmez, hesabın mevcut parolası geçerli kalır |
+| 7 | SY oturumu | öğrenci hesabı açmayı, parolasını sıfırlamayı veya pasifleştirmeyi denerse | reddedilir; öğrenci adı, numarası veya geçici parola dönmez |
+| 8 | KY oturumu | bir öğrencinin parolasını sıfırlarsa | geçici parola yalnız KY'ye döner, 4 numaralı ölçüt uygulanır |
+| 9 | KY oturumu | personel hesabı açmayı veya parolasını doğrudan sıfırlamayı denerse | reddedilir |
+
+### HK-KIM-05 İki kişi onayı
+Kurum olarak sistem yöneticisinin tek başına öğrenci verisine erişim yolu açamamasını istiyorum (K2-10).
+Gereksinim: REQ-KIM-11
+
+| No | Verilen | Eğer | O zaman |
+|---|---|---|---|
+| 1 | SY, bir personele KY, ÖDS, REH veya ÖĞT rolü atanmasını istemiş | KY henüz onaylamamışsa | rol uygulanmaz, kullanıcı o rolün uç noktalarına erişemez |
+| 2 | Bekleyen rol isteği | KY onaylarsa | rol uygulanır; isteyen, onaylayan ve zaman denetime yazılır |
+| 3 | Bu rollerden birini taşıyan hesap | SY parola veya ikinci etken sıfırlaması ya da yedek kod isterse | onaya kadar geçici parola veya kod dönmez, mevcut parola ve ikinci etken geçerli kalır |
+| 4 | Bekleyen istek | KY reddederse | hiçbir değişiklik olmaz, ret denetime yazılır |
+| 5 | Bekleyen istek | KY dışındaki bir kullanıcı (isteyen SY dahil) onaylamayı denerse | reddedilir |
+| 6 | İsteyen SY aynı zamanda KY rolü taşıyor | kendi isteğini onaylamayı denerse | reddedilir |
+| 7 | İstek onaylayacak KY'nin kendi hesabı veya rolüyle ilgili | o KY onaylamayı denerse | reddedilir |
 
 ### HK-KIM-03 Yetki sınırları
 Kurum olarak herkesin yalnızca yetkili olduğu kayda erişmesini istiyorum.
@@ -95,6 +112,7 @@ Gereksinim: REQ-DEN-08, REQ-DEN-09
 | 3 | Saklama süresi tanımlanmamış | iş çalışırsa | hiçbir kayıt değişmez |
 | 4 | Bir öğrenci | KY veri dökümü alırsa | dökümde yalnız o öğrencinin verisi vardır ve işlem denetime yazılır |
 | 5 | KY dışındaki bir rol | döküm istenirse | reddedilir |
+| 6 | Süresi dolan öğrencinin denetim kayıtlarında eski ve yeni kişisel değerler var (K2-3) | zamanlanmış iş çalışırsa | kişisel değerler silinir, denetim satırları kalır |
 
 ## Akademik Yapı
 
@@ -207,6 +225,7 @@ Gereksinim: REQ-SNV-17, REQ-DEN-07
 | 3 | Yayınlanmış deneme, açılış tarihi girilmemiş veya gelecekte | ÖĞR anahtarı isterse | reddedilir |
 | 4 | Yayınlanmış deneme, açılış tarihi geçmiş, öğrenci katılmış | ÖĞR anahtarı isterse | o denemenin anahtarı görünür |
 | 5 | Bir deneme | yayın tarihinden önceye açılış tarihi girilirse | reddedilir |
+| 6 | İlk sürüm (K2-2) | ÖĞR menüleri ve ekranları gezilirse | yalnız cevap anahtarını gösteren ayrı bir ekran yoktur |
 
 ### HK-SNV-02 Optik aktarım ve kontrol
 ÖDS olarak optik dosyayı aktarıp hataları yayından önce gidermek istiyorum.
@@ -247,7 +266,7 @@ Gereksinim: REQ-SNV-12, REQ-SNV-13, REQ-SNV-16
 | 2 | Durum "yüklendi" | kontrol atlanarak yayınlama denenirse | reddedilir |
 | 3 | Yayınlanmış sonuç | gerekçeyle değiştirilirse | durum "düzeltildi" olur; kullanıcı, gerekçe, eski ve yeni değer saklanır; ÖĞR güncel sonucu görür |
 | 4 | İki ÖDS aynı sonucu açmış | ilki kaydettikten sonra ikincisi kaydederse | ikinci kayıt reddedilir ve güncel değer gösterilir |
-| 5 | Yayınlanmış denemede formu geç bulunan öğrenci | ÖDS gerekçeyle eklerse | sonuç yayınlanır, grup istatistikleri yeniden hesaplanır |
+| 5 | Yayınlanmış denemede formu geç bulunan öğrenci | ÖDS gerekçeyle eklerse | sonuç yayınlanır, grup istatistikleri yeniden hesaplanır, karnede sonradan eklendiği işareti görünür (K2-4) |
 | 6 | Yayınlanmış veya düzeltilmiş deneme | yayını geri çekme denenirse | bunu yapan bir uç nokta yoktur, sonuç görünür kalır |
 | 7 | Yayınlanmamış deneme | ÖĞT veya REH sonuç, karne, analiz veya rapor isterse | o denemeye ait veri dönmez |
 
@@ -299,6 +318,7 @@ Gereksinim: REQ-ANL-03, REQ-ANL-06
 | 3 | Hedef ve hedef verisi girilmiş | karne açılırsa | fark, verinin yılı ve kaynağıyla gösterilir |
 | 4 | Hedef veya hedef verisi yok | karne açılırsa | uzaklık alanında neden belirtilir |
 | 5 | İptal sorulu deneme, ölçekleme açık | tahmini puan hesaplanırsa | bileşen neti "yapıdaki soru sayısı / geçerli soru sayısı" ile ölçeklenir; gösterilen net ölçeklenmez |
+| 6 | Hedefin puan türü öğrencinin alanından farklı (K2-5) | karne açılırsa | yalnız TYT ve alanın puan türünde puan döner; o hedef için uzaklık yerine neden görünür |
 
 ### HK-ANL-03 Ortalama ve sıralama
 ÖĞR olarak grup içindeki yerimi başkalarını görmeden bilmek istiyorum.
@@ -311,10 +331,12 @@ Gereksinim: REQ-ANL-04, REQ-ANL-05
 | 3 | 10 katılımlı şube, kurumdaki diğer katılımcı 0 veya en az 10 | ÖĞR karnesini açarsa | grup istatistiği görünür |
 | 4 | Kurumda 30, şubede 22 katılımlı (fark 8), eşik 10 | ÖĞR karnesini açarsa | kurum istatistiği görünür; şube istatistiği ve sırası gizlenir, API yanıtında da bulunmaz |
 | 5 | TYT denemesinde mezun ve son sınıf katılımcılar | kurum sırası hesaplanırsa | tek listede birlikte sıralanır |
-| 6 | Aynı liste | personel türe göre süzerse | yalnız seçilen tür listelenir |
+| 6 | Aynı liste | personel türe göre süzerse | yalnız seçilen tür listelenir, sıra numaraları süzme öncesiyle aynı kalır (K2-7) |
 | 7 | AYT denemesi | kurum sırası ve ortalaması istenirse | her puan türü ayrı hesaplanır |
 | 8 | Şubede ve kurumda aynı 12 katılımcı, eşik 10 ve grup istatistiği görünür | eşik ayarı 15 yapılıp ÖĞR karnesi yeniden açılırsa | grup istatistiği ve sırası gizlenir, API yanıtında da bulunmaz |
 | 9 | Kurumda 30, şubede 22 katılımlı (fark 8), eşik 10 ve şube istatistiği gizli | eşik ayarı 8 yapılıp ÖĞR karnesi yeniden açılırsa | fark yeni eşik−1 değerini (7) aştığı için şube istatistiği ve sırası görünür |
+| 10 | Dil alanı öğrencisi AYT denemesine katılmış (K2-6) | karne açılırsa | test sonuçları görünür; AYT sırası yoktur, API yanıtında da bulunmaz |
+| 11 | AYT denemesi, öğrencinin alanı dışındaki puan türleri (K2-5) | karne açılırsa | o türlerde puan ve sıra dönmez |
 
 ### HK-ANL-04 Madde analizi
 ÖDS olarak soruların niteliğini incelemek istiyorum.
