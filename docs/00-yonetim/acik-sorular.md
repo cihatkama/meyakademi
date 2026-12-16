@@ -40,12 +40,13 @@ Hukukçuya iletilecek: H-01..H-11 (docs/50-guvenlik). Doğrulanacak mevzuat ve �
 
 | # | Konu | Geçici varsayım | Yanıt |
 |---|---|---|---|
-| K2-1 | Öğretmen ve rehber için TOTP kapatılabilir mi? (AS-05, V-10) | Varsayılan açık, kapatılabilir; diğer personelde zorunlu | |
+| K2-1 | Öğretmen ve rehber için TOTP kapatılabilir mi? (AS-05, V-10) | Zorunlu, kapatılamaz (güvenlik önerisi; V-10 güncellenir) | |
 | K2-2 | Öğrenciye yalnız cevap anahtarını gösteren ekran ilk sürümde olacak mı? (AS-06) | Karar bekliyor | |
 | K2-3 | Anonimleştirmede değiştirilemez denetim kaydındaki eski/yeni değerler ne olacak? | Kişisel değerler ayrı tabloda tutulup anonimleştirmede silinir (ADR-007); hukukçu onaylayacak | |
 | K2-4 | Yayından sonra eklenen öğrencinin anahtarı görmüş olma riski | Risk kabul edilir, kayıt karnede işaretlenir | |
 | K2-5 | Öğrenci kendi alanı dışındaki puan türünde de puan ve sıra alsın mı? (A-1, REQ-OGR-03 ile ilişkili) | Hayır: yalnız TYT ve alanının puan türü | |
 | K2-6 | Dil alanı öğrencisi AYT'ye girerse sıralanır mı? (A-2) | Hayır | |
 | K2-7 | Personel türe göre süzünce sıra yeniden numaralanır mı? (A-3) | Hayır | |
-| K2-8 | Geçici parola listesini sistem yöneticisi dağıtırsa öğrenci adı ve numarasını görür (V-02 ile V-06/B-09 çelişkisi) | Güvenlik uzmanı ve analist önerisi bekleniyor | |
+| K2-8 | Geçici parola listesini sistem yöneticisi dağıtırsa öğrenci adı ve numarasını görür (V-02 ile V-06/B-09 çelişkisi) | Öğrenci hesabı açma ve parola sıfırlama kurum yöneticisine geçer; sistem yöneticisi yalnız personel hesaplarını yönetir | |
 | K2-9 | Kurumun alan adı ve sertifika kaynağı; kurum dışı yedeğin hedefi (H-06) | Bilgi bekleniyor, A3'ü engellemez | |
+| K2-10 | Sistem yöneticisi rol atayarak veya parola sıfırlayarak öğrenci verisine dolaylı erişebiliyor (M-01, yüksek) | Öğrenci verisi gören rollerin atanması ve sıfırlamaları iki kişi onayıyla (sistem yöneticisi ister, kurum yöneticisi onaylar) | |
