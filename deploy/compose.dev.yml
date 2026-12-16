@@ -1,0 +1,30 @@
+# Yalniz gelistirme ortami. Canli ortam icin kullanilmaz.
+name: mey-akademi-dev
+
+services:
+  mssql:
+    image: mcr.microsoft.com/mssql/server:2025-latest
+    pull_policy: never
+    environment:
+      ACCEPT_EULA: ${ACCEPT_EULA:?deploy/.env icinde ACCEPT_EULA gerekli}
+      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:?deploy/.env icinde MSSQL_SA_PASSWORD gerekli}
+      MSSQL_PID: DeveloperStandard
+      MSSQL_COLLATION: Latin1_General_100_CI_AS_SC
+      MSSQL_AGENT_ENABLED: "true"
+      MSSQL_MEMORY_LIMIT_MB: "2048"
+    ports:
+      - "127.0.0.1:${MSSQL_PORT:-1433}:1433"
+    volumes:
+      - mssql-data:/var/opt/mssql
+      - ./sql:/opt/mey/sql:ro
+    healthcheck:
+      # Parola komut satirina yazilmaz; sqlcmd SQLCMDPASSWORD degiskenini okur.
+      test: ["CMD-SHELL", "SQLCMDPASSWORD=\"$$MSSQL_SA_PASSWORD\" /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -C -b -l 3 -Q 'SELECT 1' >/dev/null || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    restart: unless-stopped
+
+volumes:
+  mssql-data:
