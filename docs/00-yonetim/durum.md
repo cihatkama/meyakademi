@@ -13,19 +13,17 @@ Son güncelleme: 17.12.2026
 
 ## Ortam
 - Var: .NET SDK 10.0.403, Docker 29.9.2, Docker Compose 5.6.1, sqlcmd.
-- Eksik: Node.js (React arayüzü için A3'ten önce gerekli).
+- Node.js 26.15.0, npm 11.21.3 (17.12.2026).
 
-## Devam notu (16.12.2026, gece)
+## Devam notu (17.12.2026)
 Limit kuralı: 5 saatlik limit dolmaya yaklaşınca duraklat, yenilenince onaysız devam et.
 K4 ve K5 onay kapıları geçerlidir.
 
-A3 tamamlanan: geliştirme ortamı (SQL Server konteyneri), backend iskeleti, mimar incelemesi
-ve düzeltmeleri (düzeltmelerin ikinci incelemesi yapılmadı).
-CI tanımı yazıldı (.github/workflows/ci.yml, deploy/pipeline, docs/60-isletim/ci.md); yerelde sır
-taraması dışındaki adımlar geçti, 52/52 test. Hiçbir CI sunucusunda çalışmadı (uzak depo yok).
-A3 kalan: arayüz iskeleti ve uçtan uca test (Node.js gerekli), örnek uçtan uca akış, CI'da yeşil
-koşu, K3.
-Açık: depo barındırma ve CI platformu; gitleaks imajının indirilmesi; Dockerfile'lar ve imaj
-taraması aracı; SQL Server imajının sürüme sabitlenmesi.
-Onay (17.12.2026, ürün sahibi): SQL Server EULA'sı geliştirme, test ve CI konteynerleri için
-kabul edildi. Canlı ortam kapsam dışı.
+A3: geliştirme ortamı, backend ve arayüz iskeleti, CI tanımı, uçtan uca test yazıldı ve commit edildi.
+Onaylar (ürün sahibi, 17.12.2026): SQL Server EULA geliştirme, test ve CI için; Node.js kurulumu;
+typescript-eslint, @types/react, @types/react-dom.
+
+K3 (17.12.2026): GEÇMEDİ. QA takım lideri: kaldı. Yazılım mimarı: koşullu geçti (koşul: CI'da yeşil koşu).
+Eksikler: CI'da yeşil koşu (depo barındırma kararı gerekli), sözleşme (S) testi, bir kısım mimari test.
+Mimar şartı: MT-05, 06, 11(b), 13-17 ilk modül PR'ı ile birleşmeli (A4.1 giriş koşulu).
+Açık: gitleaks imajının indirilmesi; Dockerfile'lar; SQL Server imajının sürüme sabitlenmesi.

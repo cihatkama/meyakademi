@@ -1,6 +1,6 @@
 # Mimari
 
-A2-01 · 16.12.2026 · Durum: K2 onayı bekliyor · A2-06'da tutarlılık düzeltmeleri ve güvenlik bulguları (M-03..M-16, K2'ye bağlı olanlar hariç) işlendi
+A2-01 · 16.12.2026 · Durum: K2 onayı bekliyor · A2-06'da tutarlılık düzeltmeleri ve güvenlik bulguları (M-03..M-16, K2'ye bağlı olanlar hariç) işlendi · K3 incelemesinde (17.12.2026) Bölüm 6 istek hattı ve Bölüm 13 manifest güncellendi
 
 Girdiler: `docs/surec-tanimi.md`, `docs/10-analiz/gereksinimler.md`, `docs/30-tasarim/ekran-akislari.md`, `docs/50-guvenlik/veri-envanteri-ve-ilk-analiz.md`, `docs/00-yonetim/acik-sorular.md`.
 Kararların gerekçesi `adr/` altındadır (Bölüm 16). Yeni modülün sunması gerekenler `modul-sozlesmesi.md`'dedir. Veri modeli ve API ayrıntısı sistem analistinindir (`veri-modeli/`, `api/`).
@@ -195,7 +195,9 @@ Ayrıntı: ADR-008. Uç nokta listesi ve şemalar sistem analistinin `api/` belg
 - Doğrulama: .NET 10 yerleşik Minimal API doğrulaması (DataAnnotations); kural doğrulaması işleyicide. Her modül kendi `AddServices`'inde `AddValidation()` çağırır, istek tipleri public'tir (ADR-008).
 - Tüm API yanıtlarında `Cache-Control: no-store`.
 - OpenAPI belgesi yerleşik `Microsoft.AspNetCore.OpenApi` ile üretilir; geliştirme ve test ortamında yayınlanır, canlıda kapalıdır. Arayüz istemcisi bu belgeden üretilir.
-- İstek hattı sırası: ForwardedHeaders (yalnız tanımlı vekil) → istisna işleyici (ProblemDetails) → güvenlik başlıkları → statik dosyalar → hız sınırı → kimlik doğrulama → yetkilendirme → antiforgery denetimi (değiştiren yöntemler) → uç noktalar → SPA geri dönüşü (`index.html`).
+- İstek hattı sırası: (yönlendirme, `WebApplication` tarafından örtük olarak en başta) → ForwardedHeaders (yalnız tanımlı vekil) → istisna işleyici (ProblemDetails) → güvenlik başlıkları → durum kodu sayfaları (gövdesiz 401/403/404'e ProblemDetails) → SPA geri dönüşü ve statik dosyalar → hız sınırı → kimlik doğrulama → yetkilendirme → antiforgery denetimi (değiştiren yöntemler) → uç noktalar.
+- **SPA geri dönüşü uç nokta değildir** (A3, K3 incelemesi). Yönlendirme uç nokta bulamadıysa, istek GET/HEAD ise, yolda dosya uzantısı yoksa ve yol `/api`, `/health`, `/openapi` ile başlamıyorsa yol `index.html`'e çevrilir ve statik dosya ara katmanı sunar (`SpaExtensions`). Sonuç, "uç noktalardan sonra geri dönüş" ile aynıdır; ama `MapFallbackToFile` gibi anonim bir uç nokta eklenmediği için MT-08 ve MT-16 istisna listeleri değişmez. `wwwroot` dışındaki her yol (var olmayan dosya dahil) yedek politikaya düşer: anonim 401. Gerekçe: ADR-009.
+- A3 iskeletinde ForwardedHeaders, hız sınırı ve antiforgery yoktur; ilk giriş uç noktasıyla (A4.1, Kimlik modülü) bu sıraya göre eklenir.
 
 ## 7. Kimlik, oturum ve TOTP
 
@@ -303,7 +305,7 @@ Tümü Host içinde `BackgroundService` + `PeriodicTimer`, zaman `TimeProvider` 
 
 - Vite + React + TypeScript SPA. Derleme çıktısı Host'un `wwwroot`'una kopyalanır; aynı kökten sunulur (CORS yok, çerez basit).
 - `src/shell`: düzen, yönlendirme, oturum, menü. `src/shared`: ortak bileşenler, üretilmiş API istemcisi, i18n. `src/modules/<name>/`: modül ekranları; `<name>` backend `IModule.Name` ile aynıdır.
-- Her modül `src/modules/<name>/index.ts` içinde `manifest` dışa aktarır (rotalar, menü öğeleri, gereken izin). Kabuk modülleri `import.meta.glob` ile bulur; yeni modül kabuğu değiştirmez (REQ-GNL-01).
+- Her modül `src/modules/<name>/index.ts` içinde `manifest` dışa aktarır (rotalar, menü öğeleri, gereken izin, modülün Türkçe menü metinleri `messages`). Kabuk modülleri `import.meta.glob` ile bulur; yeni modül kabuğu değiştirmez (REQ-GNL-01). Manifest alanları ve kuralları `modul-sozlesmesi.md` Adım 11'dedir.
 - Kabuk `GET /api/v1/identity/me` ile kullanıcının izinlerini ve açık modülleri alır; menü ve rotalar buna göre süzülür. Kapalı modülün menüsü görünmez.
 - Modüller birbirini içe aktarmaz; yalnız `shared` ve `shell`'in dışa açtığı API'yi kullanır (ESLint `no-restricted-imports`). `dangerouslySetInnerHTML` ve satır içi betik yasaktır (CSP, M-04).
 - Kişisel veri ve taslak tarayıcı deposunda (localStorage, sessionStorage, IndexedDB) tutulmaz (TV-01).

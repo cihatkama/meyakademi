@@ -1,6 +1,6 @@
 # Modül sözleşmesi
 
-A2-01 · 16.12.2026 · Durum: K2 onayı bekliyor · A2-06'da güncellendi (rol adları, MT-01/MT-11 netleştirmesi, MT-15..17, güvenlik bulguları) · A3-03'te güncellendi (public istek tipleri ve `AddValidation`, MT-04 gevşetildi, MT-18)
+A2-01 · 16.12.2026 · Durum: K2 onayı bekliyor · A2-06'da güncellendi (rol adları, MT-01/MT-11 netleştirmesi, MT-15..17, güvenlik bulguları) · A3-03'te güncellendi (public istek tipleri ve `AddValidation`, MT-04 gevşetildi, MT-18) · K3 incelemesinde güncellendi (Adım 11 manifest alanları, MT-18 ifadesi, mimari test uygulama durumu)
 
 Bir modülün sisteme alınmak için sunması gerekenler, iskeletin adım adım kurulumu ve sınırları denetleyen mimari testler. Gerekçeler: `mimari.md` ve `adr/`. Örneklerde sonraki modül adaylarından **Devamsızlık** (`attendance`) kullanılmıştır; adlar örnektir.
 
@@ -324,8 +324,15 @@ Bağlantı dizesinin değeri depoya yazılmaz; ortamda Docker secret'tan gelir. 
 ### Adım 11: Arayüz
 
 ```ts
+// src/frontend/src/modules/attendance/texts.tr.ts
+export const attendanceTexts = {
+  menu: { title: 'Devamsızlık' },
+  // sayfa metinleri...
+} as const;
+
 // src/frontend/src/modules/attendance/index.ts
 import type { ModuleManifest } from '@/shell/module-manifest';
+import { attendanceTexts } from './texts.tr';
 
 export const manifest: ModuleManifest = {
   name: 'attendance',
@@ -335,10 +342,22 @@ export const manifest: ModuleManifest = {
   menu: [
     { labelKey: 'attendance.menu.title', path: '/attendance', permission: 'attendance.records.read', order: 700 },
   ],
+  messages: { 'attendance.menu.title': attendanceTexts.menu.title },
 };
 ```
 
-`ModuleManifest` tipini frontend lideri kabukta sağlar; alan adları A3'te kesinleşir. Modül yalnız `@/shared` ve `@/shell`'in dışa açtığı API'yi içe aktarır. Metinler `src/modules/attendance/i18n/` altında Türkçe.
+`ModuleManifest` tipi `src/frontend/src/shell/module-manifest.ts`'tedir (A3'te kesinleşti). Kurallar:
+
+| Alan | Kural | Denetim |
+|---|---|---|
+| `name` | Klasör adı ve backend `IModule.Name` ile aynı. Farklıysa modül hiç görünmez (kabuk `/me`'deki açık modül listesine göre süzer) | Açılışta `collectManifests` (klasör adı) |
+| `routes[].path` | Sabit yol, tüm sistemde benzersiz, **nokta içermez** (noktalı yol Host'ta dosya sayılır ve kabuğa dönmez; ADR-009). Parametreli yol kabukta henüz yoktur; ilk gereken ekranda frontend lideri ekler ve parametre yalnız GUID olur (URL kuralı, `mimari.md` Bölüm 6) | Açılışta `collectManifests` (benzersizlik) |
+| `routes[].permission`, `menu[].permission` | Modülün kendi izin kodu (`{name}.` ile başlar, Contracts'taki sabitle aynı metin). Süzme yalnız kolaylıktır; yetki sunucudadır | İnceleme |
+| `menu[].labelKey` | `messages` içinde bulunmalı | Açılışta `collectManifests` |
+| `menu[].order` | Modüller arası sıra; modül başına yüzlük aralık (`attendance` 700..799), çakışmayı frontend lideri çözer | İnceleme |
+| `messages` | Yalnız kabuğun modülü yüklemeden göstermesi gereken metinler (menü başlıkları). Değerler modülün `texts.tr.ts` dosyasından alınır; manifest'e metin elle yazılmaz. Manifest her açılışta yüklenir; sayfa metinleri `messages`'a konmaz, sayfa ile birlikte tembel yüklenir | İnceleme |
+
+Modül yalnız `@/shared` ve `@/shell`'in dışa açtığı API'yi içe aktarır (ESLint `mey/module-boundaries`). Kullanıcıya görünen tüm metinler `src/modules/attendance/texts.tr.ts`'te Türkçe; bileşende metin yazılmaz.
 
 ## 4. Testler
 
@@ -383,9 +402,31 @@ Bu bölümde "Bölüm 3.1" her zaman `mimari.md` Bölüm 3.1'dir.
 | MT-15 | Adı `SystemQueries` ile biten arayüze bağımlılık (yapıcı, alan, metot parametresi) yalnız ad alanı `MeyAkademi.<Modul>.Integration` veya `MeyAkademi.<Modul>.Jobs` ile başlayan tiplerde bulunur (M-05) | Yansıma, MT-11 (b) ile aynı tarama |
 | MT-16 | Kısıtlı oturumla (`password-change-required` ve `mfa-setup-required` ayrı ayrı) `EndpointDataSource`'taki her uç noktaya istek atılır. Sabit `RequireRestrictedSession` listesi ve anonim liste dışındaki tüm uçlar 403 döner (M-03) | WebApplicationFactory, `TestApp` kısıtlı oturum |
 | MT-17 | Her uç noktada `AuditsAccess` veya `NoAccessAudit` meta verilerinden tam biri vardır (M-14) | `EndpointDataSource` |
-| MT-18 | Her uç noktanın işleyici parametrelerinden, kendisinde veya iç içe özellik/koleksiyon öğe tiplerinde `ValidationAttribute` bulunan her tip `Type.IsVisible` (etkin public) olmalıdır; böyle tip içeren modül derlemesi `AddValidation()` çağırmalıdır (çağrının etkisini her uç noktanın 400 entegrasyon testi kanıtlar) (ADR-008) | `EndpointDataSource` + `MethodInfo` meta verisi, yansıma |
+| MT-18 | Her uç noktanın DI servisi olmayan işleyici parametrelerinden, kendisinde veya iç içe özellik/koleksiyon öğe tiplerinde `ValidationAttribute` bulunan her tip `Type.IsVisible` (etkin public) olmalıdır; böyle tip veya doğrudan `ValidationAttribute` taşıyan parametre (ör. `[Range] int pageSize`) içeren modül derlemesi `AddValidation()` çağırmalıdır (çağrının etkisini her uç noktanın 400 entegrasyon testi kanıtlar) (ADR-008) | `EndpointDataSource` + `MethodInfo` meta verisi, yansıma |
 
-Arayüz tarafı: ESLint `no-restricted-imports` ile `src/modules/<a>` içinden `src/modules/<b>` içe aktarımı derleme hatasıdır (frontend lideri).
+Arayüz tarafı: `src/modules/<a>` içinden `src/modules/<b>` içe aktarımı lint hatasıdır (frontend lideri). A3'te `no-restricted-imports` yerine aynı işi yapan yerel kural `mey/module-boundaries` yazıldı (`src/frontend/eslint.config.js`); kabuk ve `shared` de modülleri doğrudan içe aktaramaz.
+
+### Uygulama durumu (K3, 17.12.2026)
+
+A3 iskeletinde modül yoktur; bazı denetimler denetleyecek bir şey olmadan yazılamaz veya boş geçer. **Bir modülün ilk PR'ı, aşağıda "ilk modülle" yazan denetimler aynı PR'da veya önce birleşmeden birleşmez** (A4.1 giriş koşulu). Sorumlu: backend takım lideri.
+
+| No | Durum | Yer |
+|---|---|---|
+| MT-01, MT-02, MT-03 | Var | `ReferenceTests.cs` |
+| MT-04 | Var (kural kendi örnekleriyle sınanıyor; katalog boş) | `ModuleRuleTests.cs` |
+| MT-05 | İlk modülle (ilk Contracts projesiyle) | — |
+| MT-06 | İlk modülle (ilk DbContext ve `ModuleDbContext` ile) | — |
+| MT-07, MT-08 | Var (istisna listeleri: sağlık, OpenAPI) | `EndpointTests.cs` |
+| MT-09 | Kısmen: benzersizlik ve önek var; Türkçe kaynak girdisi ve `SystemRoles` denetimi ilk modülle | `ModuleRuleTests.cs` |
+| MT-10 | Kısmen: kayıt kuralları birim testte; "kapalı modülün uçları 404" ilk kapatılabilir modülle | `ModuleRegistryTests.cs` |
+| MT-11 (a) | Var | `ModuleRuleTests.cs` |
+| MT-11 (b), MT-15 | İlk modülle (aynı tarama) | — |
+| MT-12 | Var (derleme) | `BannedSymbols.txt` |
+| MT-13 | `deploy/database` betikleri ve ilk modül hesabıyla | — |
+| MT-14 | İlk olayla | — |
+| MT-16 | İlk modülle; Identity'nin kısıtlı oturum uçlarından önce | — |
+| MT-17 | İlk modülle (`AuditsAccess`/`NoAccessAudit` BuildingBlocks'a eklenince) | — |
+| MT-18 | Var (kural kendi örnekleriyle sınanıyor) | `ValidationTests.cs` |
 
 ## 6. Yapılmaz
 

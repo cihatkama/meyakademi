@@ -1,6 +1,6 @@
 # Test stratejisi
 
-A2-04 · 16.12.2026 · Durum: K2 onayı bekliyor. Henüz hiçbir test yazılmadı veya çalıştırılmadı.
+A2-04 · 16.12.2026 · Durum: K2 onaylandı. A3 iskelet testleri yazıldı; güncel durum `izlenebilirlik.md` içindedir.
 
 İzlenebilirlik: `izlenebilirlik.md`. Kaynaklar: `docs/10-analiz`, `docs/20-mimari`.
 
@@ -19,7 +19,7 @@ A2-04 · 16.12.2026 · Durum: K2 onayı bekliyor. Henüz hiçbir test yazılmad�
 |---|---|---|---|---|---|---|
 | B | Birim | Domain kuralları, net ve istatistik hesapları, durum geçişleri | xunit.v3 | `<Modul>.Tests` | Geliştirici | Her commit |
 | E | Entegrasyon | Uç nokta, DB, kapsam, denetim, olay, Türkçe harmanlama; modüller arası akışlar | xunit.v3, Testcontainers.MsSql, `Mvc.Testing` | `<Modul>.Tests`, `tests/integration` | Geliştirici, test mühendisi | Her PR |
-| M | Mimari | MT-01..MT-14 (`modul-sozlesmesi.md` Bölüm 5), arayüzde içe aktarma yasağı | Yansıma, csproj, EF meta verisi, ESLint | `tests/architecture` | Backend lideri | Her commit |
+| M | Mimari | MT-01..MT-18 (`modul-sozlesmesi.md` Bölüm 5), arayüzde içe aktarma yasağı | Yansıma, csproj, EF meta verisi, ESLint | `tests/architecture` | Backend lideri | Her commit |
 | S | Sözleşme | API, olay ve arayüz istemcisi uyumu | xunit.v3, derleme | `tests/integration` | Test mühendisi | Her PR |
 | U | Uçtan uca | Kritik yolculuklar, telefon genişliği, yazdırma, erişilebilirlik | Playwright | `tests/e2e` | Otomasyon test mühendisi | Her PR (duman), ana dalda tümü |
 | Y | Yük | Bölüm 5 | Bölüm 3 | `tests/load` | Performans-güvenlik testçisi | A5, sürüm öncesi |
@@ -93,11 +93,12 @@ Kod kapsama yüzdesi için eşik ve paket yoktur; ölçü, kabul ölçütlerinin
 
 ## 6. Ortam ve ön koşullar (A3)
 
-| Ön koşul | 16.12.2026 durumu |
+| Ön koşul | 17.12.2026 durumu |
 |---|---|
-| Node.js (güncel LTS) ve npm kurulumu; ardından Playwright tarayıcıları | **Eksik.** Kurulmadan arayüz ve U testleri çalışamaz; A3 ön koşuludur |
-| Docker Desktop çalışır durumda (Testcontainers) | Kurulu; denetim sırasında daemon kapalıydı |
-| SQL Server 2025 konteyner imajı | Yerel imaj görülmedi; A3'te indirilmeli |
+| Node.js 26 ve npm | Kurulu |
+| Tarayıcı | İndirilmez; kurulu Microsoft Edge kullanılır (`ci.md` Bölüm 3) |
+| Docker Desktop çalışır durumda (Testcontainers) | Çalışıyor |
+| SQL Server 2025 konteyner imajı | Yerelde var (`2025-latest`; sürüme sabitlenmedi) |
 | .NET SDK 10.0.403 | Kurulu |
 
 CI'da Docker'lı bir çalıştırıcı gerekir.
