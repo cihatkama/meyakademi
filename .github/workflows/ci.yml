@@ -64,6 +64,51 @@ jobs:
       - name: Arayuz (lint, tip, test, derleme, aciklar)
         run: ./deploy/pipeline/ci.ps1 -Step Frontend
 
+  e2e:
+    name: Uctan uca
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      # Calistiricinin hazir Microsoft Edge'i; tarayici indirilmez.
+      E2E_BROWSER_CHANNEL: msedge
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: global.json
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: |
+            src/frontend/package-lock.json
+            tests/e2e/package-lock.json
+
+      - name: Tarayici denetimi
+        run: microsoft-edge --version
+
+      # Atilabilir SQL Server konteyneri acar (parola calisma aninda uretilir) ve sonunda siler.
+      # EULA: test ve CI icin urun sahibi onayi 17.12.2026.
+      - name: Uctan uca testler (Playwright)
+        run: ./deploy/pipeline/ci.ps1 -Step E2E -AllowImagePull
+
+      - name: Playwright raporu
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright
+          path: |
+            tests/e2e/playwright-report
+            tests/e2e/test-results
+          retention-days: 7
+
   secret-scan:
     name: Sir taramasi
     runs-on: ubuntu-24.04

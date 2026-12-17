@@ -12,3 +12,7 @@ TestResults/
 # gercek veri dosyalari depoya girmez
 veri-gercek/
 .claude/settings.local.json
+# uctan uca test ciktilari
+tests/e2e/.publish/
+tests/e2e/test-results/
+tests/e2e/playwright-report/
