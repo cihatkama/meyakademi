@@ -80,13 +80,15 @@ internal sealed class CollectingLoggerProvider : ILoggerProvider, ILogger
     public void Dispose() { }
 }
 
-internal sealed class TestApp(string? connectionString = null) : WebApplicationFactory<Program>
+internal sealed class TestApp(string? connectionString = null, string? webRoot = null) : WebApplicationFactory<Program>
 {
     public CollectingLoggerProvider Logs { get; } = new();
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Testing");
+        if (webRoot is not null)
+            builder.UseWebRoot(webRoot);
         if (connectionString is not null)
             builder.UseSetting("ConnectionStrings:sample", connectionString);
 

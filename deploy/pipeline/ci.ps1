@@ -2,7 +2,7 @@
 # Windows PowerShell 5.1 ve PowerShell 7 ile calisir. Dosya ASCII tutulur.
 #   powershell -NoProfile -ExecutionPolicy Bypass -File deploy/pipeline/ci.ps1 -Step All
 param(
-    [ValidateSet('All', 'Transport', 'Restore', 'Format', 'Build', 'Vulnerabilities', 'Test', 'Secrets')]
+    [ValidateSet('All', 'Transport', 'Restore', 'Format', 'Build', 'Vulnerabilities', 'Test', 'Frontend', 'Secrets')]
     [string[]]$Step = 'All',
     # Yalniz Secrets adimi: gitleaks imaji yerelde yoksa indirilmesine izin verir.
     [switch]$AllowImagePull
@@ -19,7 +19,7 @@ function Invoke-Dotnet {
 }
 
 if ($Step -contains 'All') {
-    $Step = 'Transport', 'Restore', 'Format', 'Build', 'Vulnerabilities', 'Test', 'Secrets'
+    $Step = 'Transport', 'Restore', 'Format', 'Build', 'Vulnerabilities', 'Test', 'Frontend', 'Secrets'
 }
 
 # global.json (SDK ve test kosucusu) calisma dizininden okunur.
@@ -35,6 +35,18 @@ try {
             'Vulnerabilities' { & (Join-Path $PSScriptRoot 'Test-VulnerablePackages.ps1') -Solution $solution }
             # Build adimindan sonra calisir. Testcontainers icin Docker gerekir.
             'Test' { Invoke-Dotnet test --solution $solution --configuration Release --no-build }
+            # Node.js 26 ve npm gerekir.
+            'Frontend' {
+                Push-Location (Join-Path $root 'src/frontend')
+                try {
+                    foreach ($command in 'ci', 'run lint', 'run typecheck', 'test', 'run build', 'audit --audit-level=high') {
+                        Write-Host "> npm $command"
+                        & npm $command.Split(' ')
+                        if ($LASTEXITCODE -ne 0) { throw "npm $command basarisiz (cikis kodu $LASTEXITCODE)." }
+                    }
+                }
+                finally { Pop-Location }
+            }
             'Secrets' { & (Join-Path $PSScriptRoot 'Test-Secrets.ps1') -Root $root -AllowImagePull:$AllowImagePull }
         }
     }

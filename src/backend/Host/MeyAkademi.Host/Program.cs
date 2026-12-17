@@ -56,6 +56,7 @@ app.Use((context, next) =>
 });
 
 app.UseStatusCodePages();
+app.UseSpa();
 app.UseAuthentication();
 app.UseAuthorization();
 

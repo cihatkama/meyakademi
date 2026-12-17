@@ -20,6 +20,9 @@ Pull request'te ve `main` dalına gönderimde çalışır. İki iş birbirinden 
 
 M-11 denetimi `docs/`, `*.md`, `tests/`, `*.Tests/`, `*.Testing/` dışındaki, git'in yok saymadığı tüm dosyaları tarar. `Development` yapılandırması da kapsamdadır; geliştirmede gereken ayar depoya değil kullanıcı sırlarına veya ortam değişkenine yazılır.
 
+Arayüz adımı (`ci.ps1 -Step Frontend`, Node.js 26): `npm ci`, lint, tip denetimi, Vitest, derleme,
+`npm audit --audit-level=high`. `ci.yml` içinde "Derleme ve test" işinin sonundadır.
+
 ## 2. Yerelde çalıştırma
 
 ```powershell
@@ -100,7 +103,7 @@ Henüz migration yoktur; hatta adım eklenmedi. Eklendiğinde:
 
 | Konu | Koşul |
 |---|---|
-| Arayüz: `npm ci`, lint, derleme, Vitest, `npm audit --audit-level=high`, lisans dökümü | Node.js kurulumu ve arayüz projesi |
+| Arayüz: lisans dökümü | Henüz betik yok |
 | Playwright uçtan uca testleri | Arayüz ve compose test ortamı |
 | İmaj derleme ve yayınlama | `app` ve `migrator` Dockerfile'ları, kayıt defteri |
 | İmaj taraması (M-16) | Aracın seçilmesi (ADR-011; platform mühendisi) |

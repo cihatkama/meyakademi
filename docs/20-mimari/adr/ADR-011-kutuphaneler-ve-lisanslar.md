@@ -33,6 +33,9 @@ CLAUDE.md: yeni NuGet paketinin lisansı denetlenir; bazı yaygın paketler tica
 | `@axe-core/playwright` | Otomatik WCAG denetimi (REQ-GNL-05) | MPL-2.0 | Hayır | A3, otomasyon test mühendisi |
 | Vitest | Arayüz birim ve bileşen testleri | MIT | Hayır | A3, frontend lideri. Başka araç seçilirse aynı kuralla bu satır değişir. Yardımcı paketler (ör. DOM ortamı, test kütüphanesi) ayrıca listelenir |
 | ESLint | Arayüz lint, modüller arası içe aktarma yasağı, `dangerouslySetInnerHTML` yasağı | MIT | Hayır | A3, frontend lideri |
+| `typescript-eslint` 8.x | ESLint'in TypeScript okuyabilmesi | MIT | Evet (paket üst verisi, 17.12.2026) | A3. Ürün sahibi onayı 17.12.2026 |
+| `@types/react`, `@types/react-dom` 19.x | React tip tanımları | MIT | Evet (paket üst verisi, 17.12.2026) | A3. Ürün sahibi onayı 17.12.2026 |
+| `lightningcss` | Vite'ın geçişli derleme bağımlılığı, ürüne girmez | MPL-2.0 | Evet (paket üst verisi, 17.12.2026) | A3 |
 | Apache JMeter | Yük testi (`tests/load`) | Apache-2.0 | Hayır | A5, performans-güvenlik testçisi. Java çalışma zamanı ister; yalnız yük ortamına ve CI çalıştırıcısına kurulur |
 | OWASP ZAP | Dinamik güvenlik taraması, yalnız test ortamında | Apache-2.0 | Hayır | A5 |
 | gitleaks | Sır taraması (CI ve commit öncesi) | MIT | Hayır | A3. CLI veya konteyner imajı kullanılır. Hazır CI eyleminin kuruluş hesaplarında lisans anahtarı istediği bilgisi doğrulanmadı; bu yüzden eylem kullanılmaz |

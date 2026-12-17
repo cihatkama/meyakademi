@@ -1,0 +1,106 @@
+:root {
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+  color: #1a1a1a;
+  background: #fff;
+}
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+}
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid #767676;
+}
+.app-name {
+  font-weight: 700;
+}
+.layout {
+  display: flex;
+}
+nav {
+  padding: 1rem;
+  min-width: 14rem;
+}
+nav ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+nav a {
+  display: block;
+  padding: 0.5rem 0;
+}
+nav a[aria-current='page'] {
+  font-weight: 700;
+}
+main {
+  flex: 1;
+  padding: 1rem;
+  max-width: 40rem;
+  margin: 0 auto;
+}
+.menu-toggle {
+  display: none;
+}
+.card {
+  border: 1px solid #767676;
+  border-radius: 0.5rem;
+  padding: 1rem;
+  margin-bottom: 1rem;
+}
+fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 0.75rem;
+}
+input,
+button {
+  font: inherit;
+  min-height: 2.75rem;
+  padding: 0.25rem 0.75rem;
+}
+.notice {
+  border-left: 0.25rem solid #8a5300;
+  padding-left: 0.75rem;
+}
+.state-error,
+.field-error {
+  color: #a30000;
+}
+.skip-link {
+  position: absolute;
+  left: -100vw;
+}
+.skip-link:focus {
+  left: 0.5rem;
+  top: 0.5rem;
+  background: #fff;
+  padding: 0.5rem;
+}
+@media (max-width: 40rem) {
+  .menu-toggle {
+    display: inline-block;
+  }
+  .layout {
+    flex-direction: column;
+  }
+  nav {
+    display: none;
+  }
+  nav.open {
+    display: block;
+  }
+}
