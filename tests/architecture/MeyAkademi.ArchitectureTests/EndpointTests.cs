@@ -11,9 +11,9 @@ namespace MeyAkademi.ArchitectureTests;
 public sealed class EndpointTests
 {
     // Sabit istisna listeleri (MT-08). Ekleme, inceleme gerektirir.
-    private static readonly string[] Anonymous = ["/health/live", "/health/ready", "/openapi/{documentName}.json"];
+    internal static readonly string[] Anonymous = ["/health/live", "/health/ready", "/openapi/{documentName}.json"];
     private static readonly string[] AuthenticatedOnly = [];
-    private static readonly string[] Restricted = [];
+    internal static readonly string[] Restricted = [];
 
     private static async Task<IReadOnlyList<RouteEndpoint>> EndpointsAsync()
     {

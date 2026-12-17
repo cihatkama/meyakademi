@@ -8,6 +8,7 @@
     <Project Path="src/backend/Host/MeyAkademi.Host/MeyAkademi.Host.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/integration/MeyAkademi.IntegrationTests/MeyAkademi.IntegrationTests.csproj" />
     <Project Path="tests/architecture/MeyAkademi.ArchitectureTests/MeyAkademi.ArchitectureTests.csproj" />
   </Folder>
 </Solution>
